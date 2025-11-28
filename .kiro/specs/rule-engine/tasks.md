@@ -275,22 +275,22 @@
 - [x] 15. Checkpoint
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 16. Set up frontend React application with Redux
-  - [ ] 16.1 Initialize React application
+- [x] 16. Set up frontend React application with Redux
+  - [x] 16.1 Initialize React application
     - Create React app with TypeScript
     - Configure Redux Toolkit
     - Set up React Router
     - Configure API client for backend communication
     - _Requirements: 1.1_
 
-  - [ ] 16.2 Implement Redux store structure
+  - [x] 16.2 Implement Redux store structure
     - Create rules slice (configurations, currentRuleId, loading, error)
     - Create schemas slice (items, loading)
     - Create editor slice (selectedNodeId, mode, unsavedChanges, treeContext)
     - Create modifiers slice (available)
     - _Requirements: 3.7_
 
-  - [ ] 16.3 Implement Redux async thunks
+  - [x] 16.3 Implement Redux async thunks
     - fetchRules, createRule, updateRule, deleteRule
     - fetchSchemas, createSchema
     - executeRule
