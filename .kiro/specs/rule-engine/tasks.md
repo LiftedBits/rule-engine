@@ -137,38 +137,38 @@
     - **Property 6: Schema Flow Type Propagation**
     - **Validates: Requirements 3.7**
 
-- [ ] 9. Checkpoint
+- [x] 9. Checkpoint
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 10. Implement backend DynamoDB repository
-  - [ ] 10.1 Set up DynamoDB client and table definitions
+- [x] 10. Implement backend DynamoDB repository
+  - [x] 10.1 Set up DynamoDB client and table definitions
     - Configure AWS SDK DynamoDB client
     - Define RuleConfigurations table schema
     - Define ExecutionRuns table schema with GSI
     - Define Schemas table schema
     - _Requirements: 5.4, 6.2_
 
-  - [ ] 10.2 Implement RuleRepository
+  - [x] 10.2 Implement RuleRepository
     - Implement saveConfiguration with versioning
     - Implement getConfiguration by ID
     - Implement listConfigurations
     - Implement deleteConfiguration
     - _Requirements: 8.1, 8.2_
 
-  - [ ] 10.3 Implement ExecutionRunRepository
+  - [x] 10.3 Implement ExecutionRunRepository
     - Implement saveExecutionRun
     - Implement getExecutionRun by ID (using GSI)
     - Implement listExecutionRuns by ruleId
     - _Requirements: 5.4_
 
-  - [ ] 10.4 Implement SchemaRepository
+  - [x] 10.4 Implement SchemaRepository
     - Implement saveSchema
     - Implement getSchema by ID
     - Implement listSchemas
     - _Requirements: 1.5_
 
-- [ ] 11. Implement backend cache service
-  - [ ] 11.1 Implement in-memory cache
+- [x] 11. Implement backend cache service
+  - [x] 11.1 Implement in-memory cache
     - Create CacheService class with Map storage
     - Implement get with TTL check
     - Implement set with timestamp
@@ -176,17 +176,17 @@
     - Configure default TTL (5 minutes)
     - _Requirements: 6.1, 6.2, 6.3, 6.4_
 
-  - [ ]* 11.2 Write property test for cache consistency
+  - [x] 11.2 Write property test for cache consistency
     - **Property 13: Cache Consistency**
     - **Validates: Requirements 6.1, 6.2, 6.3, 6.4**
 
-- [ ] 12. Implement rule executor in backend
-  - [ ] 12.1 Implement input validation
+- [x] 12. Implement rule executor in backend
+  - [x] 12.1 Implement input validation
     - Validate input JSON against root input schema
     - Return descriptive validation errors for mismatches
     - _Requirements: 5.1, 5.5_
 
-  - [ ] 12.2 Implement decision tree traversal
+  - [x] 12.2 Implement decision tree traversal
     - Load configuration from cache or repository
     - Start at root node
     - Evaluate condition groups at condition nodes
@@ -194,43 +194,43 @@
     - Apply transformations at transformation nodes
     - _Requirements: 4.2, 4.3, 5.2_
 
-  - [ ] 12.3 Implement terminal node handling
+  - [x] 12.3 Implement terminal node handling
     - Apply final mapper at terminal nodes
     - Return transformed output for success terminals
     - Return configured error for error terminals
     - _Requirements: 4.5, 5.3, 5.7_
 
-  - [ ] 12.4 Implement execution logging
+  - [x] 12.4 Implement execution logging
     - Track path taken (array of node IDs)
     - Record execution duration
     - Persist execution run to repository
     - _Requirements: 5.4_
 
-  - [ ]* 12.5 Write property test for input validation
+  - [x] 12.5 Write property test for input validation
     - **Property 9: Input Validation Correctness**
     - **Validates: Requirements 5.1, 5.5**
 
-  - [ ]* 12.6 Write property test for condition routing
+  - [x] 12.6 Write property test for condition routing
     - **Property 7: Condition Routing Correctness**
     - **Validates: Requirements 4.2, 4.3**
 
-  - [ ]* 12.7 Write property test for execution path correctness
+  - [x] 12.7 Write property test for execution path correctness
     - **Property 10: Execution Path Correctness**
     - **Validates: Requirements 5.2**
 
-  - [ ]* 12.8 Write property test for terminal node output
+  - [x] 12.8 Write property test for terminal node output
     - **Property 8: Terminal Node Output**
     - **Validates: Requirements 4.5**
 
-  - [ ]* 12.9 Write property test for error node behavior
+  - [x] 12.9 Write property test for error node behavior
     - **Property 12: Error Node Behavior**
     - **Validates: Requirements 5.7**
 
-  - [ ]* 12.10 Write property test for execution run persistence
+  - [x] 12.10 Write property test for execution run persistence
     - **Property 11: Execution Run Persistence**
     - **Validates: Requirements 5.4**
 
-- [ ] 13. Checkpoint
+- [x] 13. Checkpoint
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 14. Implement backend Express API
