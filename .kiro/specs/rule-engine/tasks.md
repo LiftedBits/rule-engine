@@ -95,28 +95,28 @@
     - **Property 16: Modifier Error Handling**
     - **Validates: Requirements 7.4**
 
-- [ ] 7. Implement mapper and transformation logic in shared package
-  - [ ] 7.1 Implement field mapper
+- [x] 7. Implement mapper and transformation logic in shared package
+  - [x] 7.1 Implement field mapper
     - Map source fields to target fields using paths
     - Invoke modifier functions when specified
     - Handle nested object mapping
     - Handle array mapping with item transformations
     - _Requirements: 3.2, 3.5, 7.3_
 
-  - [ ] 7.2 Implement cascading transformation support
+  - [x] 7.2 Implement cascading transformation support
     - Apply multiple mappings in sequence
     - Pass output of one transformation as input to next
     - _Requirements: 3.6_
 
-  - [ ]* 7.3 Write property test for mapping output conformance
+  - [x] 7.3 Write property test for mapping output conformance
     - **Property 4: Mapping Output Conformance**
     - **Validates: Requirements 3.5**
 
-  - [ ]* 7.4 Write property test for cascading transformations
+  - [x] 7.4 Write property test for cascading transformations
     - **Property 5: Cascading Transformation Sequence**
     - **Validates: Requirements 3.6**
 
-  - [ ]* 7.5 Write property test for modifier invocation
+  - [x] 7.5 Write property test for modifier invocation
     - **Property 15: Modifier Invocation**
     - **Validates: Requirements 7.3**
 
@@ -129,11 +129,11 @@
     - Handle convergent nodes (multiple parents)
     - _Requirements: 3.7_
 
-  - [ ]* 8.2 Write property test for tree context consistency
+  - [ ] 8.2 Write property test for tree context consistency
     - **Property 19: Tree Context Consistency**
     - **Validates: Requirements 3.7**
 
-  - [ ]* 8.3 Write property test for schema flow type propagation
+  - [ ] 8.3 Write property test for schema flow type propagation
     - **Property 6: Schema Flow Type Propagation**
     - **Validates: Requirements 3.7**
 
