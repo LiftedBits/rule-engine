@@ -46,8 +46,8 @@
     - **Property 3: Field Reference Resolution**
     - **Validates: Requirements 2.6**
 
-- [ ] 4. Implement condition evaluation in shared package
-  - [ ] 4.1 Implement comparison operators
+- [x] 4. Implement condition evaluation in shared package
+  - [x] 4.1 Implement comparison operators
     - Implement equals, notEquals operators
     - Implement greaterThan, lessThan operators
     - Implement contains, startsWith, endsWith operators
@@ -55,7 +55,7 @@
     - Implement regexMatch operator
     - _Requirements: 2.2_
 
-  - [ ] 4.2 Implement condition group evaluator
+  - [x] 4.2 Implement condition group evaluator
     - Evaluate single conditions using operators
     - Resolve field references for comparison values
     - Implement AND logic (all conditions must be true)
@@ -63,7 +63,7 @@
     - Handle nested condition groups recursively
     - _Requirements: 2.4, 2.5, 2.6_
 
-  - [ ]* 4.3 Write property test for condition group evaluation
+  - [x] 4.3 Write property test for condition group evaluation
     - **Property 2: Condition Group Evaluation**
     - **Validates: Requirements 2.5**
 
