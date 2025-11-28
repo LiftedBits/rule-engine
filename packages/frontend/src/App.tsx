@@ -1,16 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { store } from './store';
+import { RuleListPage, RuleEditorPage } from './pages';
 
 // Placeholder components - will be implemented in later tasks
-function RuleListPage() {
-  return <div>Rule List Page - Coming Soon</div>;
-}
-
-function RuleEditorPage() {
-  return <div>Rule Editor Page - Coming Soon</div>;
-}
-
 function SchemaListPage() {
   return <div>Schema List Page - Coming Soon</div>;
 }

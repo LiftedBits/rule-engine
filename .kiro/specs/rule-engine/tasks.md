@@ -348,43 +348,43 @@
     - Update flowing schema display in real-time
     - _Requirements: 3.7_
 
-- [ ] 20. Implement decision tree canvas component
-  - [ ] 20.1 Implement tree visualization
+- [x] 20. Implement decision tree canvas component
+  - [x] 20.1 Implement tree visualization
     - Render nodes as visual blocks
     - Show connections between nodes
     - Distinguish node types visually (condition, transformation, error, terminal)
     - _Requirements: 4.1_
 
-  - [ ] 20.2 Implement node interaction
+  - [x] 20.2 Implement node interaction
     - Click to select node
     - Add child nodes (true/false for conditions, next for transformations)
     - Connect branches to existing nodes (convergent flow)
     - _Requirements: 4.1, 4.4_
 
-  - [ ] 20.3 Implement error node configuration
+  - [x] 20.3 Implement error node configuration
     - Allow marking terminal as error node
     - Error code and message inputs
     - _Requirements: 5.6_
 
-- [ ] 21. Implement rule configuration page
-  - [ ] 21.1 Create rule list view
+- [x] 21. Implement rule configuration page
+  - [x] 21.1 Create rule list view
     - Display all rule configurations
     - Create new rule button
     - Edit/delete actions
     - _Requirements: 8.1_
 
-  - [ ] 21.2 Create rule editor view
+  - [x] 21.2 Create rule editor view
     - Integrate TreeCanvas, SchemaEditor, ConditionBuilder, MapperEditor
     - Side panel for selected node configuration
     - Save/discard changes
     - _Requirements: 1.1, 2.1, 3.1, 4.1_
 
-  - [ ] 21.3 Create rule execution test panel
+  - [x] 21.3 Create rule execution test panel
     - JSON input editor
     - Execute button
     - Display output or error
     - Show path taken visualization
     - _Requirements: 5.1, 5.3_
 
-- [ ] 22. Final Checkpoint
+- [x] 22. Final Checkpoint
   - Ensure all tests pass, ask the user if questions arise.
