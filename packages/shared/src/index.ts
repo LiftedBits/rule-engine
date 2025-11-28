@@ -1,0 +1,5 @@
+// Shared package entry point
+// Type definitions and utilities for the rule engine
+
+export * from './types';
+export * from './validators';
