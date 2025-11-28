@@ -297,53 +297,53 @@
     - fetchModifiers
     - _Requirements: 1.5, 5.1, 7.2_
 
-- [ ] 17. Implement schema editor component
-  - [ ] 17.1 Implement JSON schema editor mode
+- [x] 17. Implement schema editor component
+  - [x] 17.1 Implement JSON schema editor mode
     - Create JSON text editor with syntax highlighting
     - Validate JSON on change
     - Parse and convert to Schema type
     - _Requirements: 1.1_
 
-  - [ ] 17.2 Implement visual schema builder mode
+  - [x] 17.2 Implement visual schema builder mode
     - Create drag-drop field list
     - Allow adding fields with name, type selection
     - Support nesting for object fields
     - Support item schema for array fields
     - _Requirements: 1.1, 1.2, 1.3, 1.4_
 
-  - [ ] 17.3 Implement schema editor mode toggle
+  - [x] 17.3 Implement schema editor mode toggle
     - Toggle between JSON and visual modes
     - Sync state between modes
     - _Requirements: 1.1_
 
-- [ ] 18. Implement condition builder component
-  - [ ] 18.1 Implement single condition editor
+- [x] 18. Implement condition builder component
+  - [x] 18.1 Implement single condition editor
     - Field selector dropdown from input schema
     - Operator selector dropdown
     - Comparison value input (constant or field reference toggle)
     - _Requirements: 2.1, 2.2, 2.3_
 
-  - [ ] 18.2 Implement condition group builder
+  - [x] 18.2 Implement condition group builder
     - Add/remove conditions
     - AND/OR operator selector
     - Nested group support with visual grouping
     - Custom grouping expression builder (e.g., "(c1 AND c2) OR c3")
     - _Requirements: 2.4_
 
-- [ ] 19. Implement mapper editor component
-  - [ ] 19.1 Implement field mapping UI
+- [x] 19. Implement mapper editor component
+  - [x] 19.1 Implement field mapping UI
     - Display input schema fields (from treeContext)
     - Display output schema fields
     - Allow connecting source to target fields
     - _Requirements: 3.1, 3.2_
 
-  - [ ] 19.2 Implement modifier function selector
+  - [x] 19.2 Implement modifier function selector
     - List available modifiers from shared package
     - Show modifier description
     - Render parameter inputs based on modifier definition
     - _Requirements: 3.3, 3.4_
 
-  - [ ] 19.3 Implement schema flow visualization
+  - [x] 19.3 Implement schema flow visualization
     - Show how field types change after modifiers
     - Update flowing schema display in real-time
     - _Requirements: 3.7_
