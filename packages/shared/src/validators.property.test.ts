@@ -341,3 +341,339 @@ describe('Schema Validation Correctness', () => {
     );
   });
 });
+
+
+// ============================================
+// Arbitraries for RuleConfiguration deserialization tests
+// ============================================
+
+import { 
+  deserializeRuleConfiguration, 
+  validateRuleConfiguration 
+} from './validators';
+import { RuleConfiguration, TreeNode, NodeType } from './types';
+
+/**
+ * Generate valid node types
+ */
+const validNodeTypeArb: fc.Arbitrary<NodeType> = fc.constantFrom(
+  'condition',
+  'transformation',
+  'error',
+  'terminal'
+);
+
+/**
+ * Generate a valid tree node
+ */
+const validTreeNodeArb: fc.Arbitrary<TreeNode> = fc.record({
+  id: fc.string({ minLength: 1, maxLength: 20 }).filter((s) => /^[a-zA-Z0-9_-]+$/.test(s)),
+  type: validNodeTypeArb,
+});
+
+/**
+ * Generate a valid RuleConfiguration
+ */
+const validRuleConfigurationArb: fc.Arbitrary<RuleConfiguration> = fc
+  .tuple(
+    fc.string({ minLength: 1, maxLength: 50 }).filter((s) => s.trim().length > 0),
+    fc.string({ minLength: 1, maxLength: 50 }).filter((s) => s.trim().length > 0),
+    fc.integer({ min: 1, max: 100 }),
+    fc.array(validTreeNodeArb, { minLength: 1, maxLength: 5 }),
+    fc.array(validSchemaArb, { minLength: 0, maxLength: 3 })
+  )
+  .map(([id, name, version, nodes, schemas]) => {
+    const nodesMap: Record<string, TreeNode> = {};
+    nodes.forEach((node) => {
+      nodesMap[node.id] = node;
+    });
+
+    const schemasMap: Record<string, Schema> = {};
+    schemas.forEach((schema) => {
+      schemasMap[schema.id] = schema;
+    });
+
+    return {
+      id,
+      name,
+      version,
+      rootNodeId: nodes[0]?.id || '',
+      nodes: nodesMap,
+      schemas: schemasMap,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+  });
+
+/**
+ * Generate invalid JSON strings
+ */
+const invalidJsonStringArb: fc.Arbitrary<string> = fc.oneof(
+  fc.constant('{invalid json}'),
+  fc.constant('{"unclosed": '),
+  fc.constant('[1, 2, 3'),
+  fc.constant('not json at all'),
+  fc.constant(''),
+  fc.constant('{'),
+  fc.constant('"just a string"'),
+  fc.constant('null'),
+  fc.constant('123'),
+  fc.constant('true')
+);
+
+/**
+ * Generate JSON that parses but has invalid RuleConfiguration structure
+ */
+const invalidRuleConfigStructureArb: fc.Arbitrary<string> = fc.oneof(
+  // Missing id
+  fc.constant(JSON.stringify({
+    name: 'test',
+    version: 1,
+    rootNodeId: 'node1',
+    nodes: {},
+    schemas: {},
+    createdAt: '2024-01-01',
+    updatedAt: '2024-01-01',
+  })),
+  // Missing name
+  fc.constant(JSON.stringify({
+    id: 'test-id',
+    version: 1,
+    rootNodeId: 'node1',
+    nodes: {},
+    schemas: {},
+    createdAt: '2024-01-01',
+    updatedAt: '2024-01-01',
+  })),
+  // Invalid version (not a number)
+  fc.constant(JSON.stringify({
+    id: 'test-id',
+    name: 'test',
+    version: 'invalid',
+    rootNodeId: 'node1',
+    nodes: {},
+    schemas: {},
+    createdAt: '2024-01-01',
+    updatedAt: '2024-01-01',
+  })),
+  // Invalid version (zero)
+  fc.constant(JSON.stringify({
+    id: 'test-id',
+    name: 'test',
+    version: 0,
+    rootNodeId: 'node1',
+    nodes: {},
+    schemas: {},
+    createdAt: '2024-01-01',
+    updatedAt: '2024-01-01',
+  })),
+  // Invalid version (negative)
+  fc.constant(JSON.stringify({
+    id: 'test-id',
+    name: 'test',
+    version: -1,
+    rootNodeId: 'node1',
+    nodes: {},
+    schemas: {},
+    createdAt: '2024-01-01',
+    updatedAt: '2024-01-01',
+  })),
+  // Nodes is not an object
+  fc.constant(JSON.stringify({
+    id: 'test-id',
+    name: 'test',
+    version: 1,
+    rootNodeId: 'node1',
+    nodes: [],
+    schemas: {},
+    createdAt: '2024-01-01',
+    updatedAt: '2024-01-01',
+  })),
+  // Schemas is not an object
+  fc.constant(JSON.stringify({
+    id: 'test-id',
+    name: 'test',
+    version: 1,
+    rootNodeId: 'node1',
+    nodes: {},
+    schemas: [],
+    createdAt: '2024-01-01',
+    updatedAt: '2024-01-01',
+  })),
+  // Node with invalid type
+  fc.constant(JSON.stringify({
+    id: 'test-id',
+    name: 'test',
+    version: 1,
+    rootNodeId: 'node1',
+    nodes: { node1: { id: 'node1', type: 'invalid-type' } },
+    schemas: {},
+    createdAt: '2024-01-01',
+    updatedAt: '2024-01-01',
+  })),
+  // Empty id
+  fc.constant(JSON.stringify({
+    id: '',
+    name: 'test',
+    version: 1,
+    rootNodeId: 'node1',
+    nodes: {},
+    schemas: {},
+    createdAt: '2024-01-01',
+    updatedAt: '2024-01-01',
+  })),
+  // Empty name
+  fc.constant(JSON.stringify({
+    id: 'test-id',
+    name: '',
+    version: 1,
+    rootNodeId: 'node1',
+    nodes: {},
+    schemas: {},
+    createdAt: '2024-01-01',
+    updatedAt: '2024-01-01',
+  }))
+);
+
+// ============================================
+// Property Tests for Deserialization Validation
+// ============================================
+
+describe('Deserialization Validation', () => {
+  /**
+   * **Feature: rule-engine, Property 18: Deserialization Validation**
+   * **Validates: Requirements 8.4**
+   *
+   * For any valid RuleConfiguration, serializing to JSON and then
+   * deserializing should succeed and produce an equivalent configuration.
+   */
+  it('Property 18a: Valid configurations round-trip successfully', () => {
+    fc.assert(
+      fc.property(validRuleConfigurationArb, (config) => {
+        const json = JSON.stringify(config);
+        const result = deserializeRuleConfiguration(json);
+        
+        if (!result.success) {
+          console.log('Unexpected deserialization failure:', result.errors);
+          console.log('Config:', JSON.stringify(config, null, 2));
+          return false;
+        }
+        
+        // Check that key fields are preserved
+        return (
+          result.config.id === config.id &&
+          result.config.name === config.name &&
+          result.config.version === config.version &&
+          result.config.rootNodeId === config.rootNodeId
+        );
+      }),
+      { numRuns: 100 }
+    );
+  });
+
+  /**
+   * **Feature: rule-engine, Property 18: Deserialization Validation**
+   * **Validates: Requirements 8.4**
+   *
+   * For any JSON string that is not valid JSON, deserialization
+   * SHALL fail with a validation error.
+   */
+  it('Property 18b: Invalid JSON strings are rejected', () => {
+    fc.assert(
+      fc.property(invalidJsonStringArb, (json) => {
+        const result = deserializeRuleConfiguration(json);
+        
+        // Invalid JSON should fail deserialization
+        return (
+          result.success === false &&
+          result.errors.length > 0 &&
+          result.errors.every((e) => typeof e === 'string' && e.length > 0)
+        );
+      }),
+      { numRuns: 100 }
+    );
+  });
+
+  /**
+   * **Feature: rule-engine, Property 18: Deserialization Validation**
+   * **Validates: Requirements 8.4**
+   *
+   * For any JSON that parses but does not conform to the RuleConfiguration
+   * schema, deserialization SHALL fail with a validation error.
+   */
+  it('Property 18c: Invalid configuration structures are rejected', () => {
+    fc.assert(
+      fc.property(invalidRuleConfigStructureArb, (json) => {
+        const result = deserializeRuleConfiguration(json);
+        
+        // Invalid structure should fail deserialization
+        return (
+          result.success === false &&
+          result.errors.length > 0 &&
+          result.errors.every((e) => typeof e === 'string' && e.length > 0)
+        );
+      }),
+      { numRuns: 100 }
+    );
+  });
+
+  /**
+   * **Feature: rule-engine, Property 18: Deserialization Validation**
+   * **Validates: Requirements 8.4**
+   *
+   * Validation is deterministic - running validation twice on the
+   * same input produces the same result.
+   */
+  it('Property 18d: Deserialization validation is deterministic', () => {
+    fc.assert(
+      fc.property(
+        fc.oneof(
+          validRuleConfigurationArb.map((c) => JSON.stringify(c)),
+          invalidJsonStringArb,
+          invalidRuleConfigStructureArb
+        ),
+        (json) => {
+          const result1 = deserializeRuleConfiguration(json);
+          const result2 = deserializeRuleConfiguration(json);
+          
+          if (result1.success !== result2.success) {
+            return false;
+          }
+          
+          if (!result1.success && !result2.success) {
+            return result1.errors.length === result2.errors.length;
+          }
+          
+          if (result1.success && result2.success) {
+            return result1.config.id === result2.config.id;
+          }
+          
+          return false;
+        }
+      ),
+      { numRuns: 100 }
+    );
+  });
+
+  /**
+   * **Feature: rule-engine, Property 18: Deserialization Validation**
+   * **Validates: Requirements 8.4**
+   *
+   * validateRuleConfiguration correctly identifies valid configurations.
+   */
+  it('Property 18e: validateRuleConfiguration accepts valid configs', () => {
+    fc.assert(
+      fc.property(validRuleConfigurationArb, (config) => {
+        const result = validateRuleConfiguration(config);
+        
+        if (!result.valid) {
+          console.log('Unexpected validation failure:', result.errors);
+          console.log('Config:', JSON.stringify(config, null, 2));
+        }
+        
+        return result.valid === true && result.errors.length === 0;
+      }),
+      { numRuns: 100 }
+    );
+  });
+});

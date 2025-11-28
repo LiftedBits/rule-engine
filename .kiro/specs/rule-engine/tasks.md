@@ -233,14 +233,14 @@
 - [x] 13. Checkpoint
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 14. Implement backend Express API
-  - [ ] 14.1 Set up Express server with middleware
+- [x] 14. Implement backend Express API
+  - [x] 14.1 Set up Express server with middleware
     - Configure Express with JSON body parser
     - Add error handling middleware
     - Add request logging
     - _Requirements: 5.1_
 
-  - [ ] 14.2 Implement rule configuration endpoints
+  - [x] 14.2 Implement rule configuration endpoints
     - POST /api/rules - create new configuration
     - GET /api/rules - list all configurations
     - GET /api/rules/:id - get configuration by ID
@@ -248,31 +248,31 @@
     - DELETE /api/rules/:id - delete configuration
     - _Requirements: 6.3, 8.1, 8.2_
 
-  - [ ] 14.3 Implement rule execution endpoint
+  - [x] 14.3 Implement rule execution endpoint
     - POST /api/rules/:id/execute - execute rule with JSON input
     - Return transformed output or error response
     - _Requirements: 5.1, 5.2, 5.3_
 
-  - [ ] 14.4 Implement execution history endpoints
+  - [x] 14.4 Implement execution history endpoints
     - GET /api/rules/:id/executions - list executions for rule
     - GET /api/executions/:id - get specific execution
     - _Requirements: 5.4_
 
-  - [ ] 14.5 Implement schema endpoints
+  - [x] 14.5 Implement schema endpoints
     - POST /api/schemas - create schema
     - GET /api/schemas - list schemas
     - GET /api/schemas/:id - get schema by ID
     - _Requirements: 1.5_
 
-  - [ ] 14.6 Implement modifier functions endpoint
+  - [x] 14.6 Implement modifier functions endpoint
     - GET /api/modifiers - list available modifier functions
     - _Requirements: 7.2_
 
-  - [ ]* 14.7 Write property test for deserialization validation
+  - [x] 14.7 Write property test for deserialization validation
     - **Property 18: Deserialization Validation**
     - **Validates: Requirements 8.4**
 
-- [ ] 15. Checkpoint
+- [x] 15. Checkpoint
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 16. Set up frontend React application with Redux
