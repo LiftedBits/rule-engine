@@ -120,8 +120,8 @@
     - **Property 15: Modifier Invocation**
     - **Validates: Requirements 7.3**
 
-- [ ] 8. Implement tree context computation in shared package
-  - [ ] 8.1 Implement tree context calculator
+- [x] 8. Implement tree context computation in shared package
+  - [x] 8.1 Implement tree context calculator
     - Traverse tree from root computing context at each node
     - Track path from root for each node
     - Compute input schema based on parent's output schema
@@ -129,11 +129,11 @@
     - Handle convergent nodes (multiple parents)
     - _Requirements: 3.7_
 
-  - [ ] 8.2 Write property test for tree context consistency
+  - [x] 8.2 Write property test for tree context consistency
     - **Property 19: Tree Context Consistency**
     - **Validates: Requirements 3.7**
 
-  - [ ] 8.3 Write property test for schema flow type propagation
+  - [x] 8.3 Write property test for schema flow type propagation
     - **Property 6: Schema Flow Type Propagation**
     - **Validates: Requirements 3.7**
 
