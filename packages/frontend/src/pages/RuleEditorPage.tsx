@@ -96,7 +96,7 @@ function createDefaultRule(): Omit<RuleConfiguration, 'id' | 'createdAt' | 'upda
     nodes: {
       [rootNodeId]: {
         id: rootNodeId,
-        type: 'terminal',
+        type: 'transformation',
         mapper: {
           id: generateId(),
           inputSchemaId,
