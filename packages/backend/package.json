@@ -15,6 +15,7 @@
     "@aws-sdk/client-dynamodb": "^3.490.0",
     "@aws-sdk/lib-dynamodb": "^3.490.0",
     "@rule-engine/shared": "1.0.0",
+    "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "uuid": "^11.0.0"
   },

@@ -58,8 +58,8 @@ export function MapperEditor({
 
   // Compute the flowing schema after applying modifiers
   const flowingSchema = useMemo((): FieldDefinition[] => {
-    // Start with input schema fields
-    const result = [...inputSchema.fields];
+    // Deep clone input schema fields to avoid mutating read-only state
+    const result: FieldDefinition[] = JSON.parse(JSON.stringify(inputSchema.fields));
 
     // Apply modifier output types to affected fields
     for (const mapping of mapper.mappings) {

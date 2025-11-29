@@ -3,9 +3,10 @@
  * Starts the Express server
  */
 
+import 'dotenv/config';
 import { createApp, createDefaultDependencies } from './api/app';
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 4000;
 
 const deps = createDefaultDependencies();
 const app = createApp(deps);

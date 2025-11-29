@@ -8,11 +8,13 @@
     "packages/frontend"
   ],
   "scripts": {
+    "dev": "concurrently --names \"backend,frontend\" --prefix-colors \"blue,green\" \"npm run dev --workspace=@rule-engine/backend\" \"npm run dev --workspace=@rule-engine/frontend\"",
     "build": "npm run build --workspaces",
     "test": "npm run test --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present"
   },
   "devDependencies": {
+    "concurrently": "^9.1.0",
     "typescript": "^5.3.3"
   }
 }

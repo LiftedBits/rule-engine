@@ -5,6 +5,16 @@
 
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import {
+  TableNames as BaseTableNames,
+  TableEnvVars,
+  GSINames,
+  KeyPrefixes,
+  DEFAULT_AWS_REGION,
+} from '@rule-engine/shared';
+
+// Re-export from shared for backward compatibility
+export { GSINames, KeyPrefixes };
 
 /**
  * DynamoDB configuration options
@@ -19,30 +29,12 @@ export interface DynamoDBConfig {
 }
 
 /**
- * Table names for the rule engine
+ * Table names with environment variable overrides
  */
 export const TableNames = {
-  RULE_CONFIGURATIONS: process.env.RULE_CONFIGURATIONS_TABLE || 'RuleConfigurations',
-  EXECUTION_RUNS: process.env.EXECUTION_RUNS_TABLE || 'ExecutionRuns',
-  SCHEMAS: process.env.SCHEMAS_TABLE || 'Schemas',
-} as const;
-
-/**
- * GSI names
- */
-export const GSINames = {
-  EXECUTION_BY_ID: 'ExecutionById',
-} as const;
-
-/**
- * Key prefixes for composite keys
- */
-export const KeyPrefixes = {
-  RULE: 'RULE#',
-  VERSION: 'VERSION#',
-  EXEC: 'EXEC#',
-  SCHEMA: 'SCHEMA#',
-  METADATA: 'METADATA',
+  RULE_CONFIGURATIONS: process.env[TableEnvVars.RULE_CONFIGURATIONS] || BaseTableNames.RULE_CONFIGURATIONS,
+  EXECUTION_RUNS: process.env[TableEnvVars.EXECUTION_RUNS] || BaseTableNames.EXECUTION_RUNS,
+  SCHEMAS: process.env[TableEnvVars.SCHEMAS] || BaseTableNames.SCHEMAS,
 } as const;
 
 /**
@@ -50,15 +42,21 @@ export const KeyPrefixes = {
  */
 export function createDynamoDBClient(config?: DynamoDBConfig): DynamoDBClient {
   const clientConfig: ConstructorParameters<typeof DynamoDBClient>[0] = {
-    region: config?.region || process.env.AWS_REGION || 'us-east-1',
+    region: config?.region || process.env.AWS_REGION || DEFAULT_AWS_REGION,
   };
 
   if (config?.endpoint) {
     clientConfig.endpoint = config.endpoint;
   }
 
+  console.log(`aws key id: ${process.env.DDB_ACCESS_KEY_ID}`);
   if (config?.credentials) {
     clientConfig.credentials = config.credentials;
+  } else if (process.env.DDB_ACCESS_KEY_ID && process.env.DDB_SECRET_ACCESS_KEY) {
+    clientConfig.credentials = {
+      accessKeyId: process.env.DDB_ACCESS_KEY_ID,
+      secretAccessKey: process.env.DDB_SECRET_ACCESS_KEY,
+    };
   }
 
   return new DynamoDBClient(clientConfig);

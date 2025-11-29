@@ -164,7 +164,7 @@ export function RuleExecutionTestPanel({ ruleId, nodes }: RuleExecutionTestPanel
                 variant="outlined"
               />
               <Chip
-                label={`Execution ID: ${executionResult.executionId.slice(0, 12)}...`}
+                label={`Execution ID: ${executionResult.executionId?.slice(0, 12)}...`}
                 size="small"
                 variant="outlined"
               />

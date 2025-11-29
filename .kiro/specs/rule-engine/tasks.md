@@ -388,3 +388,17 @@
 
 - [x] 22. Final Checkpoint
   - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 23. Add development scripts and documentation
+  - [x] 23.1 Create concurrent dev script
+    - Add npm-run-all or concurrently package for running multiple scripts
+    - Create root-level `dev` script to start both backend and frontend servers
+    - _Requirements: Developer experience_
+
+  - [x] 23.2 Create project README
+    - Document project overview and architecture
+    - Document setup and installation steps
+    - Document available npm scripts
+    - Document environment configuration
+    - Document API endpoints overview
+    - _Requirements: Documentation_

@@ -8,3 +8,4 @@ export * from './conditions';
 export * from './modifiers';
 export * from './mapper';
 export * from './treeContext';
+export * from './config';

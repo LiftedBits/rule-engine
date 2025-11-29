@@ -114,15 +114,17 @@ export class RuleRepository {
    * List all rule configurations (latest versions only)
    */
   async listConfigurations(): Promise<RuleConfiguration[]> {
-    // Query all rules - we need to scan and then deduplicate by ID
+    // Use Scan since we need to get all rules across different partition keys
+    // begins_with cannot be used on partition key in Query operations
+    const { ScanCommand } = await import('@aws-sdk/lib-dynamodb');
+    
     const result = await this.docClient.send(
-      new QueryCommand({
+      new ScanCommand({
         TableName: this.tableName,
-        KeyConditionExpression: 'begins_with(PK, :prefix)',
+        FilterExpression: 'begins_with(PK, :prefix)',
         ExpressionAttributeValues: {
           ':prefix': KeyPrefixes.RULE,
         },
-        ScanIndexForward: false,
       })
     );
 
