@@ -108,9 +108,11 @@ export function SchemaFlowVisualization({
       .filter((m) => m.modifierFunctionId)
       .map((mapping) => {
         const modifier = availableModifiers.find((mod) => mod.id === mapping.modifierFunctionId);
-        const originalField = originalInputFields.find((f) => f.path === mapping.sourceFieldPath);
+        const sourcePaths = mapping.sourceFieldPaths || [];
+        const firstSourcePath = sourcePaths[0] || '';
+        const originalField = originalInputFields.find((f) => f.path === firstSourcePath);
         return {
-          sourcePath: mapping.sourceFieldPath,
+          sourcePaths,
           targetPath: mapping.targetFieldPath,
           modifierName: modifier?.name || 'Unknown',
           originalType: originalField?.type || 'unknown',
@@ -251,7 +253,7 @@ function SchemaColumn({ title, schemaName, fields, highlightChanges }: SchemaCol
 
 interface TransformationsColumnProps {
   transformations: {
-    sourcePath: string;
+    sourcePaths: string[];
     targetPath: string;
     modifierName: string;
     originalType: string;
@@ -296,7 +298,9 @@ function TransformationsColumn({ transformations }: TransformationsColumnProps) 
               sx={{ fontFamily: 'monospace', display: 'block' }}
               color="text.secondary"
             >
-              {t.sourcePath}
+              {t.sourcePaths.length > 1
+                ? `${t.sourcePaths.length} fields`
+                : t.sourcePaths[0] || '(none)'}
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
               <Chip

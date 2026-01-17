@@ -340,6 +340,7 @@ export function TreeCanvas({
           overflow: 'auto',
           bgcolor: 'background.default',
           position: 'relative',
+          padding: 2
         }}
       >
         <Box

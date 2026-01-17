@@ -291,8 +291,8 @@ describe('applyModifierTypesToSchema', () => {
   it('should not modify schema when no modifiers are used', () => {
     const schema = createSimpleSchema('output', 'Output');
     const mappings: FieldMapping[] = [
-      { sourceFieldPath: 'name', targetFieldPath: 'name' },
-      { sourceFieldPath: 'age', targetFieldPath: 'age' },
+      { sourceFieldPaths: ['name'], targetFieldPath: 'name' },
+      { sourceFieldPaths: ['age'], targetFieldPath: 'age' },
     ];
 
     const result = applyModifierTypesToSchema(schema, mappings);
@@ -310,7 +310,7 @@ describe('applyModifierTypesToSchema', () => {
     };
     const mappings: FieldMapping[] = [
       {
-        sourceFieldPath: 'age',
+        sourceFieldPaths: ['age'],
         targetFieldPath: 'ageString',
         modifierFunctionId: 'toString',
       },
@@ -331,7 +331,7 @@ describe('applyModifierTypesToSchema', () => {
     };
     const mappings: FieldMapping[] = [
       {
-        sourceFieldPath: 'countStr',
+        sourceFieldPaths: ['countStr'],
         targetFieldPath: 'count',
         modifierFunctionId: 'toNumber',
       },
@@ -352,7 +352,7 @@ describe('applyModifierTypesToSchema', () => {
     };
     const mappings: FieldMapping[] = [
       {
-        sourceFieldPath: 'items',
+        sourceFieldPaths: ['items'],
         targetFieldPath: 'total',
         modifierFunctionId: 'sumArray',
       },
@@ -375,7 +375,7 @@ describe('applyModifierTypesToSchema', () => {
     
     const mappings: FieldMapping[] = [
       {
-        sourceFieldPath: 'num',
+        sourceFieldPaths: ['num'],
         targetFieldPath: 'value',
         modifierFunctionId: 'toString',
       },

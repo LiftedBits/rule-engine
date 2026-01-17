@@ -11,6 +11,7 @@ import {
   createMapper,
   createFieldMapping,
   createFieldMappingWithModifier,
+  createMultiSourceFieldMapping,
 } from './mapper';
 import { FieldMapping, Mapper } from './types';
 
@@ -49,13 +50,13 @@ describe('setFieldValue', () => {
 describe('applyFieldMapping', () => {
   it('should map a simple field without modifier', () => {
     const mapping: FieldMapping = {
-      sourceFieldPath: 'name',
+      sourceFieldPaths: ['name'],
       targetFieldPath: 'fullName',
     };
     const source = { name: 'John Doe' };
-    
+
     const result = applyFieldMapping(mapping, source);
-    
+
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.value).toBe('John Doe');
@@ -64,13 +65,13 @@ describe('applyFieldMapping', () => {
 
   it('should map a nested field without modifier', () => {
     const mapping: FieldMapping = {
-      sourceFieldPath: 'user.address.city',
+      sourceFieldPaths: ['user.address.city'],
       targetFieldPath: 'city',
     };
     const source = { user: { address: { city: 'NYC' } } };
-    
+
     const result = applyFieldMapping(mapping, source);
-    
+
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.value).toBe('NYC');
@@ -79,13 +80,13 @@ describe('applyFieldMapping', () => {
 
   it('should return undefined for non-existent source path', () => {
     const mapping: FieldMapping = {
-      sourceFieldPath: 'nonexistent',
+      sourceFieldPaths: ['nonexistent'],
       targetFieldPath: 'target',
     };
     const source = { name: 'John' };
-    
+
     const result = applyFieldMapping(mapping, source);
-    
+
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.value).toBeUndefined();
@@ -94,15 +95,15 @@ describe('applyFieldMapping', () => {
 
   it('should apply toString modifier', () => {
     const mapping: FieldMapping = {
-      sourceFieldPath: 'count',
+      sourceFieldPaths: ['count'],
       targetFieldPath: 'countStr',
       modifierFunctionId: 'toString',
       modifierParams: {},
     };
     const source = { count: 42 };
-    
+
     const result = applyFieldMapping(mapping, source);
-    
+
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.value).toBe('42');
@@ -111,15 +112,15 @@ describe('applyFieldMapping', () => {
 
   it('should apply toNumber modifier', () => {
     const mapping: FieldMapping = {
-      sourceFieldPath: 'price',
+      sourceFieldPaths: ['price'],
       targetFieldPath: 'priceNum',
       modifierFunctionId: 'toNumber',
       modifierParams: {},
     };
     const source = { price: '99.99' };
-    
+
     const result = applyFieldMapping(mapping, source);
-    
+
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.value).toBe(99.99);
@@ -128,21 +129,49 @@ describe('applyFieldMapping', () => {
 
   it('should fail for unknown modifier', () => {
     const mapping: FieldMapping = {
-      sourceFieldPath: 'value',
+      sourceFieldPaths: ['value'],
       targetFieldPath: 'result',
       modifierFunctionId: 'unknownModifier',
     };
     const source = { value: 'test' };
-    
+
     const result = applyFieldMapping(mapping, source);
-    
+
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error).toContain('not found');
     }
   });
-});
 
+  it('should apply concatenate modifier with multiple sources', () => {
+    const mapping: FieldMapping = {
+      sourceFieldPaths: ['firstName', 'lastName'],
+      targetFieldPath: 'fullName',
+      modifierFunctionId: 'concatenate',
+      modifierParams: { separator: ' ' },
+    };
+    const source = { firstName: 'John', lastName: 'Doe' };
+
+    const result = applyFieldMapping(mapping, source);
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.value).toBe('John Doe');
+    }
+  });
+
+  it('should fail when no source paths specified', () => {
+    const mapping: FieldMapping = {
+      sourceFieldPaths: [],
+      targetFieldPath: 'target',
+    };
+    const source = { name: 'John' };
+
+    const result = applyFieldMapping(mapping, source);
+
+    expect(result.success).toBe(false);
+  });
+});
 
 describe('applyMapper', () => {
   it('should apply multiple field mappings', () => {
@@ -151,15 +180,15 @@ describe('applyMapper', () => {
       inputSchemaId: 'input',
       outputSchemaId: 'output',
       mappings: [
-        { sourceFieldPath: 'firstName', targetFieldPath: 'name.first' },
-        { sourceFieldPath: 'lastName', targetFieldPath: 'name.last' },
-        { sourceFieldPath: 'age', targetFieldPath: 'details.age' },
+        { sourceFieldPaths: ['firstName'], targetFieldPath: 'name.first' },
+        { sourceFieldPaths: ['lastName'], targetFieldPath: 'name.last' },
+        { sourceFieldPaths: ['age'], targetFieldPath: 'details.age' },
       ],
     };
     const input = { firstName: 'John', lastName: 'Doe', age: 30 };
-    
+
     const result = applyMapper(mapper, input);
-    
+
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.value).toEqual({
@@ -175,8 +204,8 @@ describe('applyMapper', () => {
       inputSchemaId: 'input',
       outputSchemaId: 'output',
       mappings: [
-        { sourceFieldPath: 'user.profile.name', targetFieldPath: 'displayName' },
-        { sourceFieldPath: 'user.email', targetFieldPath: 'contact.email' },
+        { sourceFieldPaths: ['user.profile.name'], targetFieldPath: 'displayName' },
+        { sourceFieldPaths: ['user.email'], targetFieldPath: 'contact.email' },
       ],
     };
     const input = {
@@ -185,9 +214,9 @@ describe('applyMapper', () => {
         email: 'jane@example.com',
       },
     };
-    
+
     const result = applyMapper(mapper, input);
-    
+
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.value).toEqual({
@@ -204,21 +233,21 @@ describe('applyMapper', () => {
       outputSchemaId: 'output',
       mappings: [
         {
-          sourceFieldPath: 'amount',
+          sourceFieldPaths: ['amount'],
           targetFieldPath: 'amountStr',
           modifierFunctionId: 'toString',
         },
         {
-          sourceFieldPath: 'priceStr',
+          sourceFieldPaths: ['priceStr'],
           targetFieldPath: 'price',
           modifierFunctionId: 'toNumber',
         },
       ],
     };
     const input = { amount: 100, priceStr: '49.99' };
-    
+
     const result = applyMapper(mapper, input);
-    
+
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.value).toEqual({
@@ -233,9 +262,7 @@ describe('applyMapper', () => {
       id: 'test-mapper',
       inputSchemaId: 'input',
       outputSchemaId: 'output',
-      mappings: [
-        { sourceFieldPath: 'items[].name', targetFieldPath: 'names' },
-      ],
+      mappings: [{ sourceFieldPaths: ['items[].name'], targetFieldPath: 'names' }],
     };
     const input = {
       items: [
@@ -244,9 +271,9 @@ describe('applyMapper', () => {
         { name: 'Item 3', price: 30 },
       ],
     };
-    
+
     const result = applyMapper(mapper, input);
-    
+
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.value).toEqual({
@@ -263,12 +290,38 @@ describe('applyMapper', () => {
       mappings: [],
     };
     const input = { name: 'John' };
-    
+
     const result = applyMapper(mapper, input);
-    
+
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.value).toEqual({});
+    }
+  });
+
+  it('should apply multi-source modifier (concatenate)', () => {
+    const mapper: Mapper = {
+      id: 'test-mapper',
+      inputSchemaId: 'input',
+      outputSchemaId: 'output',
+      mappings: [
+        {
+          sourceFieldPaths: ['firstName', 'lastName'],
+          targetFieldPath: 'fullName',
+          modifierFunctionId: 'concatenate',
+          modifierParams: { separator: ' ' },
+        },
+      ],
+    };
+    const input = { firstName: 'John', lastName: 'Doe' };
+
+    const result = applyMapper(mapper, input);
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.value).toEqual({
+        fullName: 'John Doe',
+      });
     }
   });
 });
@@ -279,9 +332,7 @@ describe('applyCascadingMappers', () => {
       id: 'mapper1',
       inputSchemaId: 'input',
       outputSchemaId: 'intermediate',
-      mappings: [
-        { sourceFieldPath: 'rawValue', targetFieldPath: 'value' },
-      ],
+      mappings: [{ sourceFieldPaths: ['rawValue'], targetFieldPath: 'value' }],
     };
     const mapper2: Mapper = {
       id: 'mapper2',
@@ -289,16 +340,16 @@ describe('applyCascadingMappers', () => {
       outputSchemaId: 'output',
       mappings: [
         {
-          sourceFieldPath: 'value',
+          sourceFieldPaths: ['value'],
           targetFieldPath: 'stringValue',
           modifierFunctionId: 'toString',
         },
       ],
     };
     const input = { rawValue: 42 };
-    
+
     const result = applyCascadingMappers([mapper1, mapper2], input);
-    
+
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.value).toEqual({ stringValue: '42' });
@@ -307,9 +358,9 @@ describe('applyCascadingMappers', () => {
 
   it('should return input for empty mapper array', () => {
     const input = { name: 'John' };
-    
+
     const result = applyCascadingMappers([], input);
-    
+
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.value).toEqual(input);
@@ -321,9 +372,7 @@ describe('applyCascadingMappers', () => {
       id: 'mapper1',
       inputSchemaId: 'input',
       outputSchemaId: 'intermediate',
-      mappings: [
-        { sourceFieldPath: 'value', targetFieldPath: 'intermediate' },
-      ],
+      mappings: [{ sourceFieldPaths: ['value'], targetFieldPath: 'intermediate' }],
     };
     const mapper2: Mapper = {
       id: 'mapper2',
@@ -331,16 +380,16 @@ describe('applyCascadingMappers', () => {
       outputSchemaId: 'output',
       mappings: [
         {
-          sourceFieldPath: 'intermediate',
+          sourceFieldPaths: ['intermediate'],
           targetFieldPath: 'result',
           modifierFunctionId: 'unknownModifier',
         },
       ],
     };
     const input = { value: 'test' };
-    
+
     const result = applyCascadingMappers([mapper1, mapper2], input);
-    
+
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error).toContain('step 2');
@@ -350,12 +399,10 @@ describe('applyCascadingMappers', () => {
 
 describe('helper functions', () => {
   it('createMapper should create a valid mapper', () => {
-    const mappings: FieldMapping[] = [
-      { sourceFieldPath: 'a', targetFieldPath: 'b' },
-    ];
-    
+    const mappings: FieldMapping[] = [{ sourceFieldPaths: ['a'], targetFieldPath: 'b' }];
+
     const mapper = createMapper(mappings, 'inputSchema', 'outputSchema');
-    
+
     expect(mapper.inputSchemaId).toBe('inputSchema');
     expect(mapper.outputSchemaId).toBe('outputSchema');
     expect(mapper.mappings).toEqual(mappings);
@@ -364,23 +411,34 @@ describe('helper functions', () => {
 
   it('createFieldMapping should create a simple mapping', () => {
     const mapping = createFieldMapping('source.path', 'target.path');
-    
-    expect(mapping.sourceFieldPath).toBe('source.path');
+
+    expect(mapping.sourceFieldPaths).toEqual(['source.path']);
     expect(mapping.targetFieldPath).toBe('target.path');
     expect(mapping.modifierFunctionId).toBeUndefined();
   });
 
   it('createFieldMappingWithModifier should create a mapping with modifier', () => {
-    const mapping = createFieldMappingWithModifier(
-      'source',
-      'target',
-      'toString',
-      { param: 'value' }
-    );
-    
-    expect(mapping.sourceFieldPath).toBe('source');
+    const mapping = createFieldMappingWithModifier('source', 'target', 'toString', {
+      param: 'value',
+    });
+
+    expect(mapping.sourceFieldPaths).toEqual(['source']);
     expect(mapping.targetFieldPath).toBe('target');
     expect(mapping.modifierFunctionId).toBe('toString');
     expect(mapping.modifierParams).toEqual({ param: 'value' });
+  });
+
+  it('createMultiSourceFieldMapping should create a mapping with multiple sources', () => {
+    const mapping = createMultiSourceFieldMapping(
+      ['firstName', 'lastName'],
+      'fullName',
+      'concatenate',
+      { separator: ' ' }
+    );
+
+    expect(mapping.sourceFieldPaths).toEqual(['firstName', 'lastName']);
+    expect(mapping.targetFieldPath).toBe('fullName');
+    expect(mapping.modifierFunctionId).toBe('concatenate');
+    expect(mapping.modifierParams).toEqual({ separator: ' ' });
   });
 });

@@ -30,10 +30,12 @@ export interface ModifierFunctionDefinition {
   id: string;
   name: string;
   description: string;
+  /** Number of source fields required (default: 1) */
+  sourceCount?: number;
   inputType: FieldType;
   outputType: FieldType;
   parameters: ParameterDefinition[];
-  execute: (value: unknown, params: Record<string, unknown>) => ModifierResult;
+  execute: (values: unknown[], params: Record<string, unknown>) => ModifierResult;
 }
 
 // ============================================
@@ -152,6 +154,7 @@ export const dateFormatModifier: ModifierFunctionDefinition = {
   id: 'dateFormat',
   name: 'Format Date',
   description: 'Converts a date string or timestamp to a specified format',
+  sourceCount: 1,
   inputType: 'string',
   outputType: 'string',
   parameters: [
@@ -162,7 +165,8 @@ export const dateFormatModifier: ModifierFunctionDefinition = {
       description: 'Output format (e.g., YYYY-MM-DD, MM/DD/YYYY, DD-MM-YYYY)'
     }
   ],
-  execute: (value: unknown, params: Record<string, unknown>): ModifierResult => {
+  execute: (values: unknown[], params: Record<string, unknown>): ModifierResult => {
+    const value = values[0];
     // Validate required params
     const paramError = validateRequiredParams(params, dateFormatModifier.parameters);
     if (paramError) {
@@ -222,6 +226,7 @@ export const sumArrayModifier: ModifierFunctionDefinition = {
   id: 'sumArray',
   name: 'Sum Array',
   description: 'Calculates the sum of numeric values in an array',
+  sourceCount: 1,
   inputType: 'array',
   outputType: 'number',
   parameters: [
@@ -232,7 +237,8 @@ export const sumArrayModifier: ModifierFunctionDefinition = {
       description: 'Path to numeric field in array items (for arrays of objects)'
     }
   ],
-  execute: (value: unknown, params: Record<string, unknown>): ModifierResult => {
+  execute: (values: unknown[], params: Record<string, unknown>): ModifierResult => {
+    const value = values[0];
     // Validate param types
     if (params.fieldPath !== undefined) {
       const typeError = validateParamType(params.fieldPath, 'string', 'fieldPath');
@@ -301,10 +307,12 @@ export const toStringModifier: ModifierFunctionDefinition = {
   id: 'toString',
   name: 'To String',
   description: 'Converts any value to its string representation',
+  sourceCount: 1,
   inputType: 'number', // Primary input type, but handles any
   outputType: 'string',
   parameters: [],
-  execute: (value: unknown, _params: Record<string, unknown>): ModifierResult => {
+  execute: (values: unknown[], _params: Record<string, unknown>): ModifierResult => {
+    const value = values[0];
     if (value === null) {
       return { success: true, value: 'null' };
     }
@@ -329,10 +337,12 @@ export const toNumberModifier: ModifierFunctionDefinition = {
   id: 'toNumber',
   name: 'To Number',
   description: 'Converts a string value to a number',
+  sourceCount: 1,
   inputType: 'string',
   outputType: 'number',
   parameters: [],
-  execute: (value: unknown, _params: Record<string, unknown>): ModifierResult => {
+  execute: (values: unknown[], _params: Record<string, unknown>): ModifierResult => {
+    const value = values[0];
     if (value === null || value === undefined) {
       return { success: false, error: 'Input value is null or undefined' };
     }
@@ -355,38 +365,25 @@ export const toNumberModifier: ModifierFunctionDefinition = {
 };
 
 /**
- * concatenate modifier - Concatenates multiple strings
+ * concatenate modifier - Concatenates multiple source fields
  */
 export const concatenateModifier: ModifierFunctionDefinition = {
   id: 'concatenate',
   name: 'Concatenate',
-  description: 'Concatenates the input string with a prefix and/or suffix',
+  description: 'Concatenates multiple source fields with an optional separator',
+  sourceCount: 2,
   inputType: 'string',
   outputType: 'string',
   parameters: [
     {
-      name: 'prefix',
-      type: 'string',
-      required: false,
-      description: 'String to prepend to the input',
-      defaultValue: ''
-    },
-    {
-      name: 'suffix',
-      type: 'string',
-      required: false,
-      description: 'String to append to the input',
-      defaultValue: ''
-    },
-    {
       name: 'separator',
       type: 'string',
       required: false,
-      description: 'Separator between prefix, input, and suffix',
+      description: 'Separator between values',
       defaultValue: ''
     }
   ],
-  execute: (value: unknown, params: Record<string, unknown>): ModifierResult => {
+  execute: (values: unknown[], params: Record<string, unknown>): ModifierResult => {
     // Validate param types
     for (const param of concatenateModifier.parameters) {
       if (params[param.name] !== undefined) {
@@ -397,24 +394,18 @@ export const concatenateModifier: ModifierFunctionDefinition = {
       }
     }
 
-    if (value === null || value === undefined) {
-      return { success: false, error: 'Input value is null or undefined' };
-    }
-
-    if (typeof value !== 'string') {
-      return { success: false, error: `Expected string input, got ${typeof value}` };
-    }
-
-    const prefix = (params.prefix as string) ?? '';
-    const suffix = (params.suffix as string) ?? '';
     const separator = (params.separator as string) ?? '';
+    const stringValues: string[] = [];
 
-    const parts: string[] = [];
-    if (prefix) parts.push(prefix);
-    parts.push(value);
-    if (suffix) parts.push(suffix);
+    for (let i = 0; i < values.length; i++) {
+      const value = values[i];
+      if (value === null || value === undefined) {
+        return { success: false, error: `Input value at index ${i} is null or undefined` };
+      }
+      stringValues.push(String(value));
+    }
 
-    return { success: true, value: parts.join(separator) };
+    return { success: true, value: stringValues.join(separator) };
   }
 };
 

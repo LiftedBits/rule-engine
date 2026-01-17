@@ -58,7 +58,6 @@ export function createRulesRouter(deps: ApiDependencies): Router {
    */
   router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
     try {
-      console.log("fetching")
       const configs = await ruleRepository.listConfigurations();
       res.json(configs);
     } catch (error) {

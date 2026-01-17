@@ -86,10 +86,13 @@ export interface ConditionGroup {
 // ============================================
 
 /**
- * A single field mapping from source to target with optional transformation
+ * A single field mapping from source(s) to target with optional transformation
  */
 export interface FieldMapping {
-  sourceFieldPath: string;
+  /** @deprecated Use sourceFieldPaths instead */
+  sourceFieldPath?: string;
+  /** Array of source field paths - length depends on modifier's sourceCount */
+  sourceFieldPaths: string[];
   targetFieldPath: string;
   modifierFunctionId?: string;
   modifierParams?: Record<string, unknown>;

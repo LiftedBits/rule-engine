@@ -4,9 +4,9 @@
  * Requirements: 3.2, 3.5, 3.6, 7.3
  */
 
-import { FieldMapping, Mapper, Schema, FieldDefinition } from './types';
+import { FieldMapping, Mapper, Schema } from './types';
 import { resolveFieldPath, parseFieldPath } from './fieldPath';
-import { getModifier, ModifierResult } from './modifiers';
+import { getModifier } from './modifiers';
 
 // ============================================
 // Mapper Result Types
@@ -25,10 +25,6 @@ export type MapperResult<T = Record<string, unknown>> =
 
 /**
  * Sets a value at a nested path in an object, creating intermediate objects/arrays as needed
- * 
- * @param obj The object to set the value in
- * @param path The target field path (dot notation with optional array indices)
- * @param value The value to set
  */
 export function setFieldValue(
   obj: Record<string, unknown>,
@@ -36,7 +32,7 @@ export function setFieldValue(
   value: unknown
 ): void {
   const segments = parseFieldPath(path);
-  
+
   if (segments.length === 0) {
     return;
   }
@@ -49,7 +45,6 @@ export function setFieldValue(
     const key = String(segment);
 
     if (current[key] === undefined || current[key] === null) {
-      // Create intermediate structure based on next segment type
       current[key] = typeof nextSegment === 'number' ? [] : {};
     }
 
@@ -60,29 +55,52 @@ export function setFieldValue(
   current[String(lastSegment)] = value;
 }
 
+// ============================================
+// Helper: Get source field paths (backward compatible)
+// ============================================
+
+/**
+ * Gets the source field paths from a mapping, supporting both old and new format
+ */
+function getSourceFieldPaths(mapping: FieldMapping): string[] {
+  if (mapping.sourceFieldPaths && mapping.sourceFieldPaths.length > 0) {
+    return mapping.sourceFieldPaths;
+  }
+  // Backward compatibility: use deprecated sourceFieldPath if sourceFieldPaths is empty
+  if (mapping.sourceFieldPath) {
+    return [mapping.sourceFieldPath];
+  }
+  return [];
+}
 
 // ============================================
 // Single Field Mapping
 // ============================================
 
 /**
- * Applies a single field mapping to transform a source value to a target value
- * Optionally applies a modifier function if specified
- * 
- * @param mapping The field mapping configuration
- * @param sourceData The source data to read from
- * @returns The transformed value or an error
+ * Applies a single field mapping to transform source value(s) to a target value
+ * Supports multiple source fields when a modifier requires them
  */
 export function applyFieldMapping(
   mapping: FieldMapping,
   sourceData: Record<string, unknown>
 ): MapperResult<unknown> {
-  // Resolve the source value
-  const sourceValue = resolveFieldPath(sourceData, mapping.sourceFieldPath);
+  const sourcePaths = getSourceFieldPaths(mapping);
 
-  // If no modifier, return the source value directly
+  if (sourcePaths.length === 0) {
+    return {
+      success: false,
+      error: 'No source field paths specified',
+      fieldPath: mapping.targetFieldPath,
+    };
+  }
+
+  // Resolve all source values
+  const sourceValues = sourcePaths.map((path) => resolveFieldPath(sourceData, path));
+
+  // If no modifier, return the first source value directly (simple mapping)
   if (!mapping.modifierFunctionId) {
-    return { success: true, value: sourceValue };
+    return { success: true, value: sourceValues[0] };
   }
 
   // Get the modifier function
@@ -91,19 +109,19 @@ export function applyFieldMapping(
     return {
       success: false,
       error: `Modifier function '${mapping.modifierFunctionId}' not found`,
-      fieldPath: mapping.targetFieldPath
+      fieldPath: mapping.targetFieldPath,
     };
   }
 
-  // Execute the modifier
+  // Execute the modifier with all source values
   const params = mapping.modifierParams ?? {};
-  const result = modifier.execute(sourceValue, params);
+  const result = modifier.execute(sourceValues, params);
 
   if (!result.success) {
     return {
       success: false,
       error: `Modifier '${mapping.modifierFunctionId}' failed: ${result.error}`,
-      fieldPath: mapping.targetFieldPath
+      fieldPath: mapping.targetFieldPath,
     };
   }
 
@@ -123,15 +141,13 @@ function isArrayItemPath(path: string): boolean {
 
 /**
  * Splits a path at the first array item marker
- * Returns the path before [], the array marker, and the path after
  */
 function splitArrayPath(path: string): { before: string; after: string } | null {
   const idx = path.indexOf('[]');
   if (idx === -1) return null;
-  
+
   const before = path.slice(0, idx);
   let after = path.slice(idx + 2);
-  // Remove leading dot if present
   if (after.startsWith('.')) {
     after = after.slice(1);
   }
@@ -140,21 +156,29 @@ function splitArrayPath(path: string): { before: string; after: string } | null 
 
 /**
  * Applies mappings to array items
- * Handles the case where source and target paths contain [] for array iteration
+ * Handles the case where source paths contain [] for array iteration
  */
 function applyArrayMapping(
   mapping: FieldMapping,
   sourceData: Record<string, unknown>
 ): MapperResult<unknown[]> {
-  const sourceSplit = splitArrayPath(mapping.sourceFieldPath);
-  
+  const sourcePaths = getSourceFieldPaths(mapping);
+
+  if (sourcePaths.length === 0) {
+    return { success: false, error: 'No source field paths specified' };
+  }
+
+  // For array mapping, we use the first source path to determine the array
+  const firstSourcePath = sourcePaths[0];
+  const sourceSplit = splitArrayPath(firstSourcePath);
+
   if (!sourceSplit) {
     return { success: false, error: 'Invalid array mapping: source path must contain []' };
   }
 
   // Get the source array
   const sourceArray = resolveFieldPath(sourceData, sourceSplit.before);
-  
+
   if (!Array.isArray(sourceArray)) {
     return { success: false, error: `Source path '${sourceSplit.before}' is not an array` };
   }
@@ -163,20 +187,27 @@ function applyArrayMapping(
 
   for (let i = 0; i < sourceArray.length; i++) {
     const item = sourceArray[i];
-    
-    // Resolve the value from the array item
-    let sourceValue: unknown;
-    if (sourceSplit.after) {
-      if (typeof item !== 'object' || item === null) {
-        return {
-          success: false,
-          error: `Array item at index ${i} is not an object`,
-          fieldPath: mapping.sourceFieldPath
-        };
+
+    // Resolve values from all source paths for this array item
+    const sourceValues: unknown[] = [];
+
+    for (const sourcePath of sourcePaths) {
+      const pathSplit = splitArrayPath(sourcePath);
+      if (!pathSplit) {
+        // Non-array path - resolve from root
+        sourceValues.push(resolveFieldPath(sourceData, sourcePath));
+      } else if (pathSplit.after) {
+        if (typeof item !== 'object' || item === null) {
+          return {
+            success: false,
+            error: `Array item at index ${i} is not an object`,
+            fieldPath: sourcePath,
+          };
+        }
+        sourceValues.push(resolveFieldPath(item as Record<string, unknown>, pathSplit.after));
+      } else {
+        sourceValues.push(item);
       }
-      sourceValue = resolveFieldPath(item as Record<string, unknown>, sourceSplit.after);
-    } else {
-      sourceValue = item;
     }
 
     // Apply modifier if specified
@@ -186,30 +217,30 @@ function applyArrayMapping(
         return {
           success: false,
           error: `Modifier function '${mapping.modifierFunctionId}' not found`,
-          fieldPath: mapping.targetFieldPath
+          fieldPath: mapping.targetFieldPath,
         };
       }
 
       const params = mapping.modifierParams ?? {};
-      const result = modifier.execute(sourceValue, params);
+      const result = modifier.execute(sourceValues, params);
 
       if (!result.success) {
         return {
           success: false,
           error: `Modifier '${mapping.modifierFunctionId}' failed at index ${i}: ${result.error}`,
-          fieldPath: mapping.targetFieldPath
+          fieldPath: mapping.targetFieldPath,
         };
       }
 
       results.push(result.value);
     } else {
-      results.push(sourceValue);
+      // No modifier - use first source value
+      results.push(sourceValues[0]);
     }
   }
 
   return { success: true, value: results };
 }
-
 
 // ============================================
 // Full Mapper Application
@@ -217,12 +248,6 @@ function applyArrayMapping(
 
 /**
  * Applies a complete mapper configuration to transform input data
- * Maps all fields from source to target according to the mapping configuration
- * 
- * @param mapper The mapper configuration
- * @param inputData The input data to transform
- * @param schemas Optional schemas for validation (not used in basic mapping)
- * @returns The transformed output data or an error
  */
 export function applyMapper(
   mapper: Mapper,
@@ -232,20 +257,21 @@ export function applyMapper(
   const output: Record<string, unknown> = {};
 
   for (const mapping of mapper.mappings) {
+    const sourcePaths = getSourceFieldPaths(mapping);
+    const firstSourcePath = sourcePaths[0] || '';
+
     // Check if this is an array item mapping
-    if (isArrayItemPath(mapping.sourceFieldPath)) {
+    if (isArrayItemPath(firstSourcePath)) {
       const targetSplit = splitArrayPath(mapping.targetFieldPath);
-      
+
       const arrayResult = applyArrayMapping(mapping, inputData);
       if (!arrayResult.success) {
         return arrayResult as MapperResult;
       }
 
       if (targetSplit) {
-        // Target is also an array path - set the array at the target location
         setFieldValue(output, targetSplit.before, arrayResult.value);
       } else {
-        // Target is a simple path - set the array directly
         setFieldValue(output, mapping.targetFieldPath, arrayResult.value);
       }
     } else {
@@ -268,12 +294,6 @@ export function applyMapper(
 
 /**
  * Applies multiple mappers in sequence (cascading transformations)
- * The output of each mapper becomes the input to the next
- * 
- * @param mappers Array of mapper configurations to apply in sequence
- * @param inputData The initial input data
- * @param schemas Optional schemas for validation
- * @returns The final transformed output or an error
  */
 export function applyCascadingMappers(
   mappers: Mapper[],
@@ -294,7 +314,7 @@ export function applyCascadingMappers(
       return {
         success: false,
         error: `Cascading transformation failed at step ${i + 1}: ${result.error}`,
-        fieldPath: result.fieldPath
+        fieldPath: result.fieldPath,
       };
     }
 
@@ -305,17 +325,11 @@ export function applyCascadingMappers(
 }
 
 // ============================================
-// Nested Object Mapping Helpers
+// Mapper Creation Helpers
 // ============================================
 
 /**
- * Creates a mapper for nested object transformation
- * Useful when mapping complex nested structures
- * 
- * @param mappings Array of field mappings
- * @param inputSchemaId ID of the input schema
- * @param outputSchemaId ID of the output schema
- * @returns A Mapper configuration
+ * Creates a mapper configuration
  */
 export function createMapper(
   mappings: FieldMapping[],
@@ -326,35 +340,42 @@ export function createMapper(
     id: `mapper-${Date.now()}`,
     inputSchemaId,
     outputSchemaId,
-    mappings
+    mappings,
   };
 }
 
 /**
  * Creates a simple field mapping without a modifier
- * 
- * @param sourceFieldPath Path to the source field
- * @param targetFieldPath Path to the target field
- * @returns A FieldMapping configuration
  */
 export function createFieldMapping(
   sourceFieldPath: string,
   targetFieldPath: string
 ): FieldMapping {
   return {
-    sourceFieldPath,
-    targetFieldPath
+    sourceFieldPaths: [sourceFieldPath],
+    targetFieldPath,
+  };
+}
+
+/**
+ * Creates a field mapping with multiple sources (for multi-input modifiers)
+ */
+export function createMultiSourceFieldMapping(
+  sourceFieldPaths: string[],
+  targetFieldPath: string,
+  modifierFunctionId: string,
+  modifierParams?: Record<string, unknown>
+): FieldMapping {
+  return {
+    sourceFieldPaths,
+    targetFieldPath,
+    modifierFunctionId,
+    modifierParams,
   };
 }
 
 /**
  * Creates a field mapping with a modifier function
- * 
- * @param sourceFieldPath Path to the source field
- * @param targetFieldPath Path to the target field
- * @param modifierFunctionId ID of the modifier function to apply
- * @param modifierParams Parameters for the modifier function
- * @returns A FieldMapping configuration
  */
 export function createFieldMappingWithModifier(
   sourceFieldPath: string,
@@ -363,9 +384,9 @@ export function createFieldMappingWithModifier(
   modifierParams?: Record<string, unknown>
 ): FieldMapping {
   return {
-    sourceFieldPath,
+    sourceFieldPaths: [sourceFieldPath],
     targetFieldPath,
     modifierFunctionId,
-    modifierParams
+    modifierParams,
   };
 }

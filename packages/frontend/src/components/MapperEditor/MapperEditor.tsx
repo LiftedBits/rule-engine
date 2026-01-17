@@ -63,11 +63,14 @@ export function MapperEditor({
 
     // Apply modifier output types to affected fields
     for (const mapping of mapper.mappings) {
-      if (mapping.modifierFunctionId) {
+      if (mapping.modifierFunctionId && mapping.sourceFieldPaths.length > 0) {
         const modifier = availableModifiers.find((m) => m.id === mapping.modifierFunctionId);
         if (modifier) {
-          // Find and update the field type in the flowing schema
-          updateFieldType(result, mapping.sourceFieldPath, modifier.outputType);
+          // Find and update the field type in the flowing schema for the first source
+          const firstSource = mapping.sourceFieldPaths[0];
+          if (firstSource) {
+            updateFieldType(result, firstSource, modifier.outputType);
+          }
         }
       }
     }
@@ -77,7 +80,7 @@ export function MapperEditor({
 
   const handleAddMapping = useCallback(() => {
     const newMapping: FieldMapping = {
-      sourceFieldPath: '',
+      sourceFieldPaths: [''],
       targetFieldPath: '',
     };
     onChange({
@@ -114,28 +117,7 @@ export function MapperEditor({
     [mapper, onChange, selectedMappingIndex]
   );
 
-  const handleModifierSelect = useCallback(
-    (index: number, modifierId: string | undefined) => {
-      const newMappings = [...mapper.mappings];
-      newMappings[index] = {
-        ...newMappings[index],
-        modifierFunctionId: modifierId,
-        modifierParams: modifierId ? {} : undefined,
-      };
-      onChange({
-        ...mapper,
-        mappings: newMappings,
-      });
 
-      // Open modifier params panel if a modifier is selected
-      if (modifierId) {
-        setSelectedMappingIndex(index);
-      } else {
-        setSelectedMappingIndex(null);
-      }
-    },
-    [mapper, onChange]
-  );
 
   const handleModifierParamsChange = useCallback(
     (params: Record<string, unknown>) => {
@@ -226,7 +208,6 @@ export function MapperEditor({
                 availableModifiers={availableModifiers}
                 onChange={(updated) => handleMappingChange(index, updated)}
                 onDelete={() => handleDeleteMapping(index)}
-                onModifierSelect={(modifierId) => handleModifierSelect(index, modifierId)}
               />
             </Box>
           ))

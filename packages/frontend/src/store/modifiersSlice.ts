@@ -15,6 +15,8 @@ export interface ModifierFunctionInfo {
   id: string;
   name: string;
   description: string;
+  /** Number of source fields required (default: 1) */
+  sourceCount?: number;
   inputType: FieldType;
   outputType: FieldType;
   parameters: ParameterInfo[];

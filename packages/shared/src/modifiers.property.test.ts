@@ -127,7 +127,7 @@ describe('Modifier Interface Conformance', () => {
         fc.anything(),
         fc.dictionary(fc.string(), fc.anything()),
         (modifier: ModifierFunctionDefinition, value: unknown, params: Record<string, unknown>) => {
-          const result = modifier.execute(value, params);
+          const result = modifier.execute([value], params);
           
           // Result must have success property
           expect(typeof result.success).toBe('boolean');
@@ -171,7 +171,7 @@ describe('Modifier Error Handling', () => {
         (modifier: ModifierFunctionDefinition, nullValue: null | undefined) => {
           // Should not throw
           expect(() => {
-            const result = modifier.execute(nullValue, {});
+            const result = modifier.execute([nullValue], {});
             // Result should be a valid ModifierResult
             expect(typeof result.success).toBe('boolean');
           }).not.toThrow();
@@ -201,7 +201,7 @@ describe('Modifier Error Handling', () => {
         (modifier: ModifierFunctionDefinition, wrongValue: unknown) => {
           // Should not throw
           expect(() => {
-            const result = modifier.execute(wrongValue, {});
+            const result = modifier.execute([wrongValue], {});
             expect(typeof result.success).toBe('boolean');
           }).not.toThrow();
         }
@@ -231,7 +231,7 @@ describe('Modifier Error Handling', () => {
         (modifier: ModifierFunctionDefinition, value: unknown) => {
           // Call with empty params (missing required params)
           expect(() => {
-            const result = modifier.execute(value, {});
+            const result = modifier.execute([value], {});
             expect(typeof result.success).toBe('boolean');
             // Should return error for missing required params
             if (modifier.parameters.some(p => p.required)) {
@@ -271,7 +271,7 @@ describe('Modifier Error Handling', () => {
           
           // Should not throw
           expect(() => {
-            const result = modifier.execute(value, wrongParams);
+            const result = modifier.execute([value], wrongParams);
             expect(typeof result.success).toBe('boolean');
           }).not.toThrow();
         }
@@ -292,7 +292,7 @@ describe('Modifier Error Handling', () => {
         fc.anything(),
         fc.dictionary(fc.string(), fc.anything()),
         (modifier: ModifierFunctionDefinition, value: unknown, params: Record<string, unknown>) => {
-          const result = modifier.execute(value, params);
+          const result = modifier.execute([value], params);
           
           if (!result.success) {
             const errorResult = result as { success: false; error: string };

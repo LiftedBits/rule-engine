@@ -24,6 +24,7 @@ export function createModifiersRouter(): Router {
       id: mod.id,
       name: mod.name,
       description: mod.description,
+      sourceCount: mod.sourceCount ?? 1,
       inputType: mod.inputType,
       outputType: mod.outputType,
       parameters: mod.parameters,

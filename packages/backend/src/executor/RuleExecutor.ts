@@ -163,6 +163,7 @@ export class RuleExecutor {
 
       return result;
     } catch (error) {
+      console.error("ERROR: ", error);
       const result: ExecutionResult = {
         success: false,
         error: {

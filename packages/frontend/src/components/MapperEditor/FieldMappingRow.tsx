@@ -14,6 +14,8 @@ import {
 import {
   Delete as DeleteIcon,
   ArrowForward as ArrowForwardIcon,
+  Add as AddIcon,
+  Remove as RemoveIcon,
 } from '@mui/icons-material';
 import type { FieldDefinition, FieldMapping } from '@rule-engine/shared';
 import type { ModifierFunctionInfo } from '../../store/modifiersSlice';
@@ -25,7 +27,6 @@ interface FieldMappingRowProps {
   availableModifiers: ModifierFunctionInfo[];
   onChange: (mapping: FieldMapping) => void;
   onDelete: () => void;
-  onModifierSelect: (modifierId: string | undefined) => void;
 }
 
 /**
@@ -58,7 +59,6 @@ function flattenFields(
   return result;
 }
 
-
 /**
  * Get the type color for visual distinction
  */
@@ -81,8 +81,7 @@ function getTypeColor(type: string): 'primary' | 'secondary' | 'success' | 'warn
 
 /**
  * Field Mapping Row Component
- * Displays a single field mapping with source field, optional modifier, and target field
- * Requirements: 3.1, 3.2
+ * Modifier-first design: select modifier to determine number of source fields
  */
 export function FieldMappingRow({
   mapping,
@@ -91,7 +90,6 @@ export function FieldMappingRow({
   availableModifiers,
   onChange,
   onDelete,
-  onModifierSelect,
 }: FieldMappingRowProps) {
   const flatInputFields = useMemo(() => flattenFields(inputFields), [inputFields]);
   const flatOutputFields = useMemo(() => flattenFields(outputFields), [outputFields]);
@@ -102,25 +100,82 @@ export function FieldMappingRow({
     [availableModifiers, mapping.modifierFunctionId]
   );
 
-  // Get source field type
-  const sourceFieldType = useMemo(() => {
-    const field = flatInputFields.find((f) => f.path === mapping.sourceFieldPath);
-    return field?.type || 'unknown';
-  }, [flatInputFields, mapping.sourceFieldPath]);
+  // Determine required source count
+  const requiredSourceCount = useMemo(() => {
+    if (selectedModifier) {
+      return selectedModifier.sourceCount ?? 1;
+    }
+    return 1; // Default: direct mapping needs 1 source
+  }, [selectedModifier]);
 
   // Get output type (after modifier if applied)
   const outputType = useMemo(() => {
     if (selectedModifier) {
       return selectedModifier.outputType;
     }
-    return sourceFieldType;
-  }, [selectedModifier, sourceFieldType]);
+    // Use first source field type if no modifier
+    const firstSource = mapping.sourceFieldPaths[0];
+    if (firstSource) {
+      const field = flatInputFields.find((f) => f.path === firstSource);
+      return field?.type || 'unknown';
+    }
+    return 'unknown';
+  }, [selectedModifier, mapping.sourceFieldPaths, flatInputFields]);
 
-  const handleSourceChange = useCallback(
+  const handleModifierChange = useCallback(
     (event: { target: { value: string } }) => {
+      const modifierId = event.target.value || undefined;
+      const modifier = availableModifiers.find((m) => m.id === modifierId);
+      const newSourceCount = modifier?.sourceCount ?? 1;
+
+      // Adjust sourceFieldPaths array to match new source count
+      const currentPaths = mapping.sourceFieldPaths;
+      let newPaths: string[];
+
+      if (newSourceCount > currentPaths.length) {
+        // Add empty slots
+        newPaths = [...currentPaths, ...Array(newSourceCount - currentPaths.length).fill('')];
+      } else {
+        // Trim excess
+        newPaths = currentPaths.slice(0, newSourceCount);
+      }
+
       onChange({
         ...mapping,
-        sourceFieldPath: event.target.value,
+        sourceFieldPaths: newPaths,
+        modifierFunctionId: modifierId,
+        modifierParams: modifierId ? {} : undefined,
+      });
+    },
+    [mapping, onChange, availableModifiers]
+  );
+
+  const handleSourceChange = useCallback(
+    (index: number, value: string) => {
+      const newPaths = [...mapping.sourceFieldPaths];
+      newPaths[index] = value;
+      onChange({
+        ...mapping,
+        sourceFieldPaths: newPaths,
+      });
+    },
+    [mapping, onChange]
+  );
+
+  const handleAddSource = useCallback(() => {
+    onChange({
+      ...mapping,
+      sourceFieldPaths: [...mapping.sourceFieldPaths, ''],
+    });
+  }, [mapping, onChange]);
+
+  const handleRemoveSource = useCallback(
+    (index: number) => {
+      if (mapping.sourceFieldPaths.length <= 1) return;
+      const newPaths = mapping.sourceFieldPaths.filter((_, i) => i !== index);
+      onChange({
+        ...mapping,
+        sourceFieldPaths: newPaths,
       });
     },
     [mapping, onChange]
@@ -136,13 +191,9 @@ export function FieldMappingRow({
     [mapping, onChange]
   );
 
-  const handleModifierChange = useCallback(
-    (event: { target: { value: string } }) => {
-      const modifierId = event.target.value || undefined;
-      onModifierSelect(modifierId);
-    },
-    [onModifierSelect]
-  );
+  // Check if we can add more sources (only for modifiers that support variable inputs)
+  const canAddSource = selectedModifier && (selectedModifier.sourceCount ?? 1) >= 2;
+  const canRemoveSource = mapping.sourceFieldPaths.length > requiredSourceCount;
 
   return (
     <Paper
@@ -154,124 +205,166 @@ export function FieldMappingRow({
         borderRadius: 1,
       }}
     >
-      <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
-        {/* Source Field Selector */}
-        <FormControl size="small" sx={{ minWidth: 200 }}>
-          <InputLabel>Source Field</InputLabel>
-          <Select
-            value={mapping.sourceFieldPath}
-            label="Source Field"
-            onChange={handleSourceChange}
-          >
-            {flatInputFields.map((field) => (
-              <MenuItem key={field.path} value={field.path}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
-                  <Typography variant="body2">{field.path}</Typography>
-                  <Chip
-                    label={field.type}
-                    size="small"
-                    color={getTypeColor(field.type)}
-                    sx={{ ml: 1, height: 20 }}
-                  />
-                </Box>
+      <Stack spacing={2}>
+        {/* Row 1: Modifier Selection (Primary) */}
+        <Stack direction="row" spacing={2} alignItems="center">
+          <FormControl size="small" sx={{ minWidth: 220 }}>
+            <InputLabel>Transformation</InputLabel>
+            <Select
+              value={mapping.modifierFunctionId || ''}
+              label="Transformation"
+              onChange={handleModifierChange}
+            >
+              <MenuItem value="">
+                <em>Direct Mapping (no transform)</em>
               </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+              {availableModifiers.map((modifier) => (
+                <MenuItem key={modifier.id} value={modifier.id}>
+                  <Box>
+                    <Typography variant="body2">{modifier.name}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {modifier.sourceCount && modifier.sourceCount > 1
+                        ? `${modifier.sourceCount} inputs → `
+                        : ''}
+                      {modifier.inputType} → {modifier.outputType}
+                    </Typography>
+                  </Box>
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
 
-        {/* Source Type Display */}
-        {mapping.sourceFieldPath && (
-          <Chip
-            label={sourceFieldType}
+          {selectedModifier && (
+            <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>
+              {selectedModifier.description}
+            </Typography>
+          )}
+
+          <IconButton
             size="small"
-            color={getTypeColor(sourceFieldType)}
-            variant="outlined"
-          />
-        )}
-
-        {/* Modifier Selector */}
-        <FormControl size="small" sx={{ minWidth: 180 }}>
-          <InputLabel>Modifier (Optional)</InputLabel>
-          <Select
-            value={mapping.modifierFunctionId || ''}
-            label="Modifier (Optional)"
-            onChange={handleModifierChange}
+            onClick={onDelete}
+            color="error"
+            aria-label="delete mapping"
           >
-            <MenuItem value="">
-              <em>None</em>
-            </MenuItem>
-            {availableModifiers.map((modifier) => (
-              <MenuItem key={modifier.id} value={modifier.id}>
-                <Box>
-                  <Typography variant="body2">{modifier.name}</Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {modifier.inputType} → {modifier.outputType}
-                  </Typography>
-                </Box>
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+            <DeleteIcon />
+          </IconButton>
+        </Stack>
 
-        {/* Arrow indicator */}
-        <ArrowForwardIcon color="action" />
+        {/* Row 2: Source Fields → Target Field */}
+        <Stack direction="row" spacing={2} alignItems="flex-start">
+          {/* Source Fields Section */}
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
+              Source Field{requiredSourceCount > 1 ? 's' : ''} ({mapping.sourceFieldPaths.length})
+            </Typography>
+            <Stack spacing={1}>
+              {mapping.sourceFieldPaths.map((sourcePath, index) => {
+                const sourceField = flatInputFields.find((f) => f.path === sourcePath);
+                return (
+                  <Stack key={index} direction="row" spacing={1} alignItems="center">
+                    <FormControl size="small" sx={{ minWidth: 180, flex: 1 }}>
+                      <InputLabel>Source {requiredSourceCount > 1 ? index + 1 : ''}</InputLabel>
+                      <Select
+                        value={sourcePath}
+                        label={`Source ${requiredSourceCount > 1 ? index + 1 : ''}`}
+                        onChange={(e) => handleSourceChange(index, e.target.value)}
+                      >
+                        {flatInputFields.map((field) => (
+                          <MenuItem key={field.path} value={field.path}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                              <Typography variant="body2">{field.path}</Typography>
+                              <Chip
+                                label={field.type}
+                                size="small"
+                                color={getTypeColor(field.type)}
+                                sx={{ ml: 1, height: 20 }}
+                              />
+                            </Box>
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
 
-        {/* Output Type Display (after modifier) */}
-        {mapping.sourceFieldPath && (
-          <Chip
-            label={outputType}
-            size="small"
-            color={getTypeColor(outputType)}
-            variant={selectedModifier ? 'filled' : 'outlined'}
-          />
-        )}
+                    {sourceField && (
+                      <Chip
+                        label={sourceField.type}
+                        size="small"
+                        color={getTypeColor(sourceField.type)}
+                        variant="outlined"
+                      />
+                    )}
 
-        {/* Target Field Selector */}
-        <FormControl size="small" sx={{ minWidth: 200 }}>
-          <InputLabel>Target Field</InputLabel>
-          <Select
-            value={mapping.targetFieldPath}
-            label="Target Field"
-            onChange={handleTargetChange}
-          >
-            {flatOutputFields.map((field) => (
-              <MenuItem key={field.path} value={field.path}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
-                  <Typography variant="body2">{field.path}</Typography>
-                  <Chip
-                    label={field.type}
-                    size="small"
-                    color={getTypeColor(field.type)}
-                    sx={{ ml: 1, height: 20 }}
-                  />
-                </Box>
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+                    {canRemoveSource && (
+                      <IconButton
+                        size="small"
+                        onClick={() => handleRemoveSource(index)}
+                        aria-label="remove source"
+                      >
+                        <RemoveIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                  </Stack>
+                );
+              })}
 
-        {/* Delete Button */}
-        <IconButton
-          size="small"
-          onClick={onDelete}
-          color="error"
-          aria-label="delete mapping"
-          sx={{ ml: 'auto' }}
-        >
-          <DeleteIcon />
-        </IconButton>
+              {canAddSource && (
+                <IconButton
+                  size="small"
+                  onClick={handleAddSource}
+                  color="primary"
+                  aria-label="add source"
+                  sx={{ alignSelf: 'flex-start' }}
+                >
+                  <AddIcon fontSize="small" />
+                </IconButton>
+              )}
+            </Stack>
+          </Box>
+
+          {/* Arrow */}
+          <Box sx={{ display: 'flex', alignItems: 'center', pt: 3 }}>
+            <ArrowForwardIcon color="action" />
+            {selectedModifier && (
+              <Chip
+                label={outputType}
+                size="small"
+                color={getTypeColor(outputType)}
+                variant="filled"
+                sx={{ ml: 1 }}
+              />
+            )}
+          </Box>
+
+          {/* Target Field Section */}
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
+              Target Field
+            </Typography>
+            <FormControl size="small" fullWidth>
+              <InputLabel>Target</InputLabel>
+              <Select
+                value={mapping.targetFieldPath}
+                label="Target"
+                onChange={handleTargetChange}
+              >
+                {flatOutputFields.map((field) => (
+                  <MenuItem key={field.path} value={field.path}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                      <Typography variant="body2">{field.path}</Typography>
+                      <Chip
+                        label={field.type}
+                        size="small"
+                        color={getTypeColor(field.type)}
+                        sx={{ ml: 1, height: 20 }}
+                      />
+                    </Box>
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
+        </Stack>
       </Stack>
-
-      {/* Modifier Description */}
-      {selectedModifier && (
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{ display: 'block', mt: 1, ml: 1 }}
-        >
-          {selectedModifier.description}
-        </Typography>
-      )}
     </Paper>
   );
 }

@@ -75,15 +75,15 @@ const conditionGroupArb: fc.Arbitrary<ConditionGroup> = fc.record({
 const fieldMappingArb = (sourceFields: string[], targetFields: string[]): fc.Arbitrary<FieldMapping> => {
   if (sourceFields.length === 0 || targetFields.length === 0) {
     return fc.record({
-      sourceFieldPath: fc.constant('field'),
+      sourceFieldPaths: fc.constant(['field']),
       targetFieldPath: fc.constant('field'),
     });
   }
   return fc.record({
-    sourceFieldPath: fc.constantFrom(...sourceFields),
+    sourceFieldPaths: fc.constantFrom(...sourceFields).map(f => [f]),
     targetFieldPath: fc.constantFrom(...targetFields),
     modifierFunctionId: fc.option(
-      fc.constantFrom('toString', 'toNumber', 'concatenate'),
+      fc.constantFrom('toString', 'toNumber'),
       { nil: undefined }
     ),
   });
@@ -116,7 +116,7 @@ const linearTreeConfigArb: fc.Arbitrary<{
   const minMappings = Math.min(sourceFields.length, targetFields.length);
   for (let i = 0; i < minMappings; i++) {
     mappings.push({
-      sourceFieldPath: sourceFields[i],
+      sourceFieldPaths: [sourceFields[i]],
       targetFieldPath: targetFields[i],
     });
   }
@@ -299,12 +299,12 @@ const modifierTreeConfigArb: fc.Arbitrary<{
     outputSchemaId: outputSchema.id,
     mappings: [
       {
-        sourceFieldPath: 'value',
+        sourceFieldPaths: ['value'],
         targetFieldPath: 'result',
         modifierFunctionId: modifierId,
       },
       {
-        sourceFieldPath: 'other',
+        sourceFieldPaths: ['other'],
         targetFieldPath: 'other',
       },
     ],
@@ -594,7 +594,7 @@ describe('Schema Flow Type Propagation', () => {
     fc.assert(
       fc.property(schemaArb, (schema) => {
         const mappings: FieldMapping[] = schema.fields.map(f => ({
-          sourceFieldPath: f.name,
+          sourceFieldPaths: [f.name],
           targetFieldPath: f.name,
           modifierFunctionId: 'toString',
         }));

@@ -137,7 +137,10 @@ const conditionGroupArb = (maxDepth: number): fc.Arbitrary<ConditionGroup> => {
 };
 
 const fieldMappingArb: fc.Arbitrary<FieldMapping> = fc.record({
-  sourceFieldPath: fc.string({ minLength: 1, maxLength: 30 }).filter(s => /^[a-zA-Z_][a-zA-Z0-9_.]*$/.test(s)),
+  sourceFieldPaths: fc.array(
+    fc.string({ minLength: 1, maxLength: 30 }).filter(s => /^[a-zA-Z_][a-zA-Z0-9_.]*$/.test(s)),
+    { minLength: 1, maxLength: 3 }
+  ),
   targetFieldPath: fc.string({ minLength: 1, maxLength: 30 }).filter(s => /^[a-zA-Z_][a-zA-Z0-9_.]*$/.test(s)),
   modifierFunctionId: fc.option(fc.string({ minLength: 1, maxLength: 20 }), { nil: undefined }),
   modifierParams: fc.option(

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Box,
@@ -12,7 +12,6 @@ import {
   CircularProgress,
   Alert,
   Snackbar,
-  Drawer,
   Divider,
   Stack,
   Dialog,
@@ -20,6 +19,7 @@ import {
   DialogContent,
   DialogContentText,
   DialogActions,
+  useTheme,
 } from '@mui/material';
 import {
   Save as SaveIcon,
@@ -60,7 +60,9 @@ import {
 import { MapperEditor } from '../components/MapperEditor/MapperEditor';
 import { RuleExecutionTestPanel } from './RuleExecutionTestPanel';
 
-const DRAWER_WIDTH = 450;
+const DEFAULT_DRAWER_WIDTH = 450;
+const MIN_DRAWER_WIDTH = 300;
+const MAX_DRAWER_WIDTH = 800;
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -125,6 +127,7 @@ export function RuleEditorPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const theme = useTheme();
 
   const isNewRule = id === 'new' || !id;
   const initialTab = searchParams.get('tab') === 'test' ? 2 : 0;
@@ -143,6 +146,38 @@ export function RuleEditorPage() {
     severity: 'success',
   });
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
+
+  // Resizable drawer state
+  const [drawerWidth, setDrawerWidth] = useState(DEFAULT_DRAWER_WIDTH);
+  const isResizing = useRef(false);
+
+  const handleMouseDown = useCallback(() => {
+    isResizing.current = true;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  }, []);
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isResizing.current) return;
+      const newWidth = window.innerWidth - e.clientX;
+      setDrawerWidth(Math.min(MAX_DRAWER_WIDTH, Math.max(MIN_DRAWER_WIDTH, newWidth)));
+    };
+
+    const handleMouseUp = () => {
+      isResizing.current = false;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, []);
 
   // Load rule and dependencies
   useEffect(() => {
@@ -473,8 +508,8 @@ export function RuleEditorPage() {
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            mr: selectedNodeId ? `${DRAWER_WIDTH}px` : 0,
-            transition: 'margin-right 0.3s',
+            mr: selectedNodeId ? `${drawerWidth}px` : 0,
+            transition: isResizing.current ? 'none' : 'margin-right 0.3s',
           }}
         >
           <Tabs value={tabValue} onChange={handleTabChange} sx={{ borderBottom: 1, borderColor: 'divider' }}>
@@ -525,24 +560,38 @@ export function RuleEditorPage() {
           </TabPanel>
         </Box>
 
-        {/* Right Drawer - Node Configuration */}
-        <Drawer
-          variant="persistent"
-          anchor="right"
-          open={!!selectedNodeId}
-          sx={{
-            width: DRAWER_WIDTH,
-            flexShrink: 0,
-            '& .MuiDrawer-paper': {
-              width: DRAWER_WIDTH,
+        {/* Right Panel - Node Configuration */}
+        {selectedNodeId && selectedNode && (
+          <Box
+            sx={{
               position: 'absolute',
-              height: '100%',
-            },
-          }}
-        >
-          {selectedNode && (
-            <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-              {/* Drawer Header */}
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: drawerWidth,
+              display: 'flex',
+              bgcolor: 'background.paper',
+              borderLeft: 1,
+              borderColor: 'divider',
+            }}
+          >
+            {/* Resize Handle */}
+            <Box
+              onMouseDown={handleMouseDown}
+              sx={{
+                width: 6,
+                cursor: 'col-resize',
+                bgcolor: 'transparent',
+                '&:hover': {
+                  bgcolor: theme.palette.action.hover,
+                },
+                flexShrink: 0,
+              }}
+            />
+
+            {/* Panel Content */}
+            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              {/* Panel Header */}
               <Box
                 sx={{
                   p: 2,
@@ -635,8 +684,8 @@ export function RuleEditorPage() {
                 </Stack>
               </Box>
             </Box>
-          )}
-        </Drawer>
+          </Box>
+        )}
       </Box>
 
       {/* Snackbar */}

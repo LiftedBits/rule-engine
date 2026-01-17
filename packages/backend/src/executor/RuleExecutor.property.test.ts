@@ -116,7 +116,7 @@ function createMapper(id: string, inputSchemaId: string, outputSchemaId: string)
     inputSchemaId,
     outputSchemaId,
     mappings: [
-      { sourceFieldPath: 'value', targetFieldPath: 'result' },
+      { sourceFieldPaths: ['value'], targetFieldPath: 'result' },
     ],
   };
 }
@@ -164,7 +164,7 @@ describe('Condition Routing Correctness', () => {
               id: 'true-mapper',
               inputSchemaId: 'schema1',
               outputSchemaId: 'schema1',
-              mappings: [{ sourceFieldPath: 'value', targetFieldPath: 'result' }],
+              mappings: [{ sourceFieldPaths: ['value'], targetFieldPath: 'result' }],
             },
           };
 
@@ -175,7 +175,7 @@ describe('Condition Routing Correctness', () => {
               id: 'false-mapper',
               inputSchemaId: 'schema1',
               outputSchemaId: 'schema1',
-              mappings: [{ sourceFieldPath: 'value', targetFieldPath: 'result' }],
+              mappings: [{ sourceFieldPaths: ['value'], targetFieldPath: 'result' }],
             },
           };
 
@@ -386,8 +386,8 @@ describe('Terminal Node Output', () => {
               inputSchemaId: 'schema1',
               outputSchemaId: 'schema1',
               mappings: [
-                { sourceFieldPath: 'value', targetFieldPath: 'result' },
-                { sourceFieldPath: 'name', targetFieldPath: 'outputName' },
+                { sourceFieldPaths: ['value'], targetFieldPath: 'result' },
+                { sourceFieldPaths: ['name'], targetFieldPath: 'outputName' },
               ],
             },
           };
@@ -534,7 +534,7 @@ describe('Execution Run Persistence', () => {
                 id: 'mapper1',
                 inputSchemaId: 'schema1',
                 outputSchemaId: 'schema1',
-                mappings: [{ sourceFieldPath: 'value', targetFieldPath: 'result' }],
+                mappings: [{ sourceFieldPaths: ['value'], targetFieldPath: 'result' }],
               },
             };
           } else {

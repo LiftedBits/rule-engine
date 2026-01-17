@@ -129,7 +129,7 @@ function mapperForSchemas(
     // Pick a random compatible input field
     mappingArbs.push(
       fc.constantFrom(...compatibleInputFields).map((inputField) => ({
-        sourceFieldPath: inputField.name,
+        sourceFieldPaths: [inputField.name],
         targetFieldPath: outputField.name,
       } as FieldMapping))
     );
@@ -299,7 +299,7 @@ describe('Mapping Output Conformance', () => {
             inputSchemaId: inputSchema.id,
             outputSchemaId: outputSchema.id,
             mappings: inputSchema.fields.map((f) => ({
-              sourceFieldPath: f.name,
+              sourceFieldPaths: [f.name],
               targetFieldPath: f.name,
             })),
           };
@@ -472,7 +472,7 @@ describe('Cascading Transformation Sequence', () => {
               // Create a new target field name by appending a suffix
               const targetName = `${fieldName}_v${i + 1}`;
               return {
-                sourceFieldPath: fieldName,
+                sourceFieldPaths: [fieldName],
                 targetFieldPath: targetName,
               };
             });
@@ -571,7 +571,7 @@ describe('Cascading Transformation Sequence', () => {
             inputSchemaId: inputSchema.id,
             outputSchemaId: 'output',
             mappings: inputSchema.fields.map((f) => ({
-              sourceFieldPath: f.name,
+              sourceFieldPaths: [f.name],
               targetFieldPath: `out_${f.name}`,
             })),
           };
@@ -612,13 +612,13 @@ describe('Cascading Transformation Sequence', () => {
       fc.property(
         fc.integer({ min: 1, max: 100 }),
         (initialValue) => {
-          // Create a chain: number -> string -> string with prefix
+          // Create a chain: number -> string -> back to number
           const mapper1: Mapper = {
             id: 'mapper1',
             inputSchemaId: 'input',
             outputSchemaId: 'intermediate',
             mappings: [{
-              sourceFieldPath: 'value',
+              sourceFieldPaths: ['value'],
               targetFieldPath: 'stringValue',
               modifierFunctionId: 'toString',
             }],
@@ -629,10 +629,9 @@ describe('Cascading Transformation Sequence', () => {
             inputSchemaId: 'intermediate',
             outputSchemaId: 'output',
             mappings: [{
-              sourceFieldPath: 'stringValue',
-              targetFieldPath: 'prefixedValue',
-              modifierFunctionId: 'concatenate',
-              modifierParams: { prefix: 'NUM_' },
+              sourceFieldPaths: ['stringValue'],
+              targetFieldPath: 'numValue',
+              modifierFunctionId: 'toNumber',
             }],
           };
 
@@ -653,11 +652,10 @@ describe('Cascading Transformation Sequence', () => {
             return cascadingResult.success === step2.success;
           }
 
-          // Results should match
-          const expectedValue = `NUM_${initialValue}`;
+          // Results should match - value should round-trip back to original
           return (
-            cascadingResult.value.prefixedValue === expectedValue &&
-            step2.value.prefixedValue === expectedValue
+            cascadingResult.value.numValue === initialValue &&
+            step2.value.numValue === initialValue
           );
         }
       ),
@@ -681,7 +679,7 @@ describe('Cascading Transformation Sequence', () => {
               inputSchemaId: 'input',
               outputSchemaId: 'step1',
               mappings: [{
-                sourceFieldPath: 'value',
+                sourceFieldPaths: ['value'],
                 targetFieldPath: 'step1Value',
               }],
             },
@@ -690,7 +688,7 @@ describe('Cascading Transformation Sequence', () => {
               inputSchemaId: 'step1',
               outputSchemaId: 'step2',
               mappings: [{
-                sourceFieldPath: 'step1Value',
+                sourceFieldPaths: ['step1Value'],
                 targetFieldPath: 'step2Value',
               }],
             },
@@ -699,7 +697,7 @@ describe('Cascading Transformation Sequence', () => {
               inputSchemaId: 'step2',
               outputSchemaId: 'output',
               mappings: [{
-                sourceFieldPath: 'step2Value',
+                sourceFieldPaths: ['step2Value'],
                 targetFieldPath: 'finalValue',
               }],
             },
@@ -762,7 +760,7 @@ describe('Modifier Invocation', () => {
             inputSchemaId: 'input',
             outputSchemaId: 'output',
             mappings: [{
-              sourceFieldPath: sourceFieldName,
+              sourceFieldPaths: [sourceFieldName],
               targetFieldPath: actualTargetName,
               modifierFunctionId: 'toString',
               modifierParams: {},
@@ -796,21 +794,21 @@ describe('Modifier Invocation', () => {
     fc.assert(
       fc.property(
         fc.string({ minLength: 1, maxLength: 50 }),
-        fc.string({ minLength: 0, maxLength: 20 }),
-        fc.string({ minLength: 0, maxLength: 20 }),
-        (inputValue, prefix, suffix) => {
-          const inputData = { text: inputValue };
+        fc.string({ minLength: 1, maxLength: 20 }),
+        fc.string({ minLength: 0, maxLength: 5 }),
+        (firstValue, secondValue, separator) => {
+          const inputData = { first: firstValue, second: secondValue };
 
-          // Create a mapping with concatenate modifier and specific params
+          // Create a mapping with concatenate modifier (multiple sources)
           const mapper: Mapper = {
             id: 'test-mapper',
             inputSchemaId: 'input',
             outputSchemaId: 'output',
             mappings: [{
-              sourceFieldPath: 'text',
+              sourceFieldPaths: ['first', 'second'],
               targetFieldPath: 'result',
               modifierFunctionId: 'concatenate',
-              modifierParams: { prefix, suffix },
+              modifierParams: { separator },
             }],
           };
 
@@ -821,11 +819,7 @@ describe('Modifier Invocation', () => {
           }
 
           // Build expected result based on concatenate modifier behavior
-          const parts: string[] = [];
-          if (prefix) parts.push(prefix);
-          parts.push(inputValue);
-          if (suffix) parts.push(suffix);
-          const expected = parts.join('');
+          const expected = [firstValue, secondValue].join(separator);
 
           return result.value.result === expected;
         }
@@ -850,7 +844,7 @@ describe('Modifier Invocation', () => {
             inputSchemaId: 'input',
             outputSchemaId: 'output',
             mappings: [{
-              sourceFieldPath: 'numString',
+              sourceFieldPaths: ['numString'],
               targetFieldPath: 'numValue',
               modifierFunctionId: 'toNumber',
               modifierParams: {},
@@ -887,7 +881,7 @@ describe('Modifier Invocation', () => {
             inputSchemaId: 'input',
             outputSchemaId: 'output',
             mappings: [{
-              sourceFieldPath: 'values',
+              sourceFieldPaths: ['values'],
               targetFieldPath: 'total',
               modifierFunctionId: 'sumArray',
               modifierParams: {},
@@ -931,7 +925,7 @@ describe('Modifier Invocation', () => {
             inputSchemaId: 'input',
             outputSchemaId: 'output',
             mappings: [{
-              sourceFieldPath: fieldName,
+              sourceFieldPaths: [fieldName],
               targetFieldPath: 'output',
               // No modifierFunctionId - value should pass through
             }],
@@ -970,7 +964,7 @@ describe('Modifier Invocation', () => {
             inputSchemaId: 'input',
             outputSchemaId: 'output',
             mappings: [{
-              sourceFieldPath: 'value',
+              sourceFieldPaths: ['value'],
               targetFieldPath: 'output',
               modifierFunctionId: invalidModifierId,
               modifierParams: {},
@@ -1011,7 +1005,7 @@ describe('Modifier Invocation', () => {
             inputSchemaId: 'input',
             outputSchemaId: 'output',
             mappings: [{
-              sourceFieldPath: 'date',
+              sourceFieldPaths: ['date'],
               targetFieldPath: 'formattedDate',
               modifierFunctionId: 'dateFormat',
               modifierParams: { format: 'MM/DD/YYYY' },
